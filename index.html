@@ -1,0 +1,3668 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Streak Calendar</title>
+  <meta name="description" content="Minimalist local storage streak calendar with 12 unique animated milestone streak numbers, achievement progress bar, celebratory popups, anime piwpiw sound, system theme mode, New Year message, haptic feedback, and compassionate reminders." />
+  <style>
+    /* Crisp Light Mode */
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-subtle: #f7f7f7;
+      --surface-hover: #f2f2f2;
+      --border: #e5e5e5;
+      --border-strong: #d4d4d4;
+      --text: #3c3c3c;
+      --text-muted: #777777;
+      --today-ring: #3c3c3c;
+      --primary: #ff9600;
+      --primary-edge: #e07b00;
+      --primary-fg: #ffffff;
+      --clean-bg: rgba(255, 150, 0, 0.09);
+      --clean-border: rgba(255, 150, 0, 0.30);
+      --streak-bg: rgba(34, 197, 94, 0.15);
+      --streak-bg-hover: rgba(34, 197, 94, 0.24);
+      --streak-text: #166534;
+      --slip-bg: rgba(107, 114, 128, 0.15);
+      --slip-bg-hover: rgba(107, 114, 128, 0.23);
+      --slip-border: rgba(107, 114, 128, 0.34);
+      --slip-text: #4b5563;
+      --slip-btn: #6b7280;
+      --slip-btn-hover: #52525b;
+      --slip-btn-edge: #4b5563;
+      --slip-btn-fg: #ffffff;
+      --ok-dot: #22c55e;
+      --modal-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.22);
+      --font-sans: ui-rounded, "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Calm Minimalist Dark Mode (#282A36) */
+    [data-theme="dark"] {
+      --bg: #282A36;
+      --surface: #313442;
+      --surface-subtle: #2b2d3a;
+      --surface-hover: #3a3d4e;
+      --border: #44475a;
+      --border-strong: #555970;
+      --text: #f8f8f2;
+      --text-muted: #9a9eb2;
+      --today-ring: #f8f8f2;
+      --primary: #f59e0b;
+      --primary-edge: #b45309;
+      --primary-fg: #282A36;
+      --clean-bg: rgba(249, 115, 22, 0.11);
+      --clean-border: rgba(249, 115, 22, 0.28);
+      --streak-bg: rgba(34, 197, 94, 0.20);
+      --streak-bg-hover: rgba(34, 197, 94, 0.28);
+      --streak-text: #86efac;
+      --slip-bg: rgba(156, 163, 175, 0.22);
+      --slip-bg-hover: rgba(156, 163, 175, 0.30);
+      --slip-border: rgba(156, 163, 175, 0.38);
+      --slip-text: #c4c7cf;
+      --slip-btn: #595c68;
+      --slip-btn-hover: #666977;
+      --slip-btn-edge: #3f424d;
+      --slip-btn-fg: #f8f8f2;
+      --ok-dot: #4ade80;
+      --modal-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.56);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    button, input, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 10;
+      max-width: 448px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Tactile pressable cards & buttons */
+    .tactile-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-bottom-width: 4px;
+      border-radius: 18px;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .tactile-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-bottom-width: 4px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 10px 14px;
+      transition: transform 90ms ease, border-bottom-width 90ms ease, background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .tactile-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .tactile-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    .tactile-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .tactile-btn.is-icon {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+      color: var(--text-muted);
+    }
+    .tactile-btn.is-icon:hover:not(:disabled) { color: var(--text); }
+
+    .tactile-btn.is-round {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+    }
+    .tactile-btn.is-round:hover:not(:disabled) { color: var(--text); }
+
+    .tactile-btn.is-primary {
+      background: var(--primary);
+      border-color: var(--primary-edge);
+      color: var(--primary-fg);
+    }
+    .tactile-btn.is-primary:hover:not(:disabled) {
+      filter: brightness(1.05);
+      background: var(--primary);
+      border-color: var(--primary-edge);
+    }
+
+    .tactile-btn.is-continue {
+      background: #49c0f8;
+      border-color: #1899d6;
+      color: #0b1620;
+      padding: 13px 18px;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .tactile-btn.is-continue:hover:not(:disabled) {
+      background: #5ccaff;
+      border-color: #1899d6;
+    }
+
+    .tactile-btn.is-danger {
+      background: var(--slip-btn);
+      border-color: var(--slip-btn-edge);
+      color: var(--slip-btn-fg);
+    }
+    .tactile-btn.is-danger:hover:not(:disabled) {
+      background: var(--slip-btn-hover);
+      border-color: var(--slip-btn-edge);
+    }
+
+    .tactile-btn.is-danger-soft {
+      background: var(--slip-bg);
+      border-color: var(--slip-border);
+      color: var(--slip-text);
+    }
+    .tactile-btn.is-danger-soft:hover:not(:disabled) {
+      background: var(--slip-bg-hover);
+      border-color: var(--slip-border);
+    }
+
+    .tactile-btn.is-full { width: 100%; }
+
+    .theme-seg-btn {
+      padding: 8px 6px;
+      font-size: 12px;
+      background: var(--surface-subtle);
+    }
+    .theme-seg-btn.is-active {
+      background: var(--primary);
+      border-color: var(--primary-edge);
+      color: var(--primary-fg);
+    }
+
+    .link-subtle {
+      background: none;
+      border: none;
+      padding: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: underline;
+    }
+    .link-subtle:hover { color: var(--text); }
+
+    /* Top utility row */
+    .top-tools {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .top-tools-right { display: flex; align-items: center; gap: 8px; }
+
+    /* Hero: centered small streak number above main live timer + personalized message */
+    .hero {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 6px 0 24px;
+      user-select: none;
+    }
+
+    .hero-flame-btn {
+      min-width: 44px;
+      height: 54px;
+      padding: 0 4px;
+      border: 0;
+      background: transparent;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      transition: transform 140ms ease;
+    }
+    .hero-flame-btn:hover { transform: scale(1.07); }
+    .hero-flame-btn svg { overflow: visible; display: block; }
+
+    .hero-timer-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-timer {
+      margin: 0;
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .hero-message {
+      margin: 14px auto 0;
+      max-width: 390px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .streak-num-text {
+      font-family: ui-rounded, "Nunito", "Arial Rounded MT Bold", "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    /* Welcome Name Onboarding Modal */
+    .modal-backdrop.is-onboarding {
+      z-index: 55;
+      background: rgba(16, 17, 24, 0.78);
+      backdrop-filter: blur(10px);
+    }
+    .name-panel {
+      text-align: center;
+      padding: 28px 24px 24px;
+      gap: 16px;
+    }
+    .name-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto;
+      border-radius: 18px;
+      background: var(--clean-bg);
+      border: 2px solid var(--clean-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .name-heading {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+    }
+    .name-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .text-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 2px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .text-input:focus { outline: none; border-color: var(--primary); }
+    .name-form .text-input { text-align: center; }
+
+    /* 3 stat tiles */
+    .stats-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-tile { padding: 15px 8px; text-align: center; }
+    .stat-val { font-size: 21px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Calendar Card */
+    .calendar-card { width: 100%; padding: 18px 16px; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .cal-month-btn {
+      background: none;
+      border: none;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+    .cal-month-btn:hover { background: var(--surface-hover); }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      user-select: none;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .day-cell {
+      position: relative;
+      height: 52px;
+      border-radius: 12px;
+      border: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 110ms ease, background-color 140ms ease, opacity 140ms ease;
+    }
+    .day-cell:hover:not(:disabled) { transform: translateY(-1px); }
+    .day-cell:active:not(:disabled) { transform: scale(0.95); }
+    .day-cell.is-empty { visibility: hidden; pointer-events: none; }
+    .day-cell.is-future { opacity: 0.28; cursor: not-allowed; }
+    .day-cell.is-pre { opacity: 0.56; }
+    .day-cell.is-pre:hover { opacity: 1; background: var(--surface-hover); }
+    .day-cell.is-clean { background: var(--streak-bg); }
+    .day-cell.is-clean:hover { background: var(--streak-bg-hover); }
+    .day-cell.is-slip { background: var(--slip-bg); }
+    .day-cell.is-slip:hover { background: var(--slip-bg-hover); }
+    .day-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--today-ring); }
+
+    .day-num { font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .day-cell.is-clean .day-num { color: var(--streak-text); }
+    .day-cell.is-slip .day-num { color: var(--slip-text); }
+    .day-flame { margin-top: 3px; line-height: 0; }
+    .note-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--text-muted);
+    }
+
+    /* Footer */
+    .footer-note {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--ok-dot); }
+    .status-dot.is-warn { background: #f59e0b; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.60);
+      backdrop-filter: blur(5px);
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-backdrop.is-top { z-index: 50; }
+
+    .modal-panel {
+      position: relative;
+      width: 100%;
+      max-width: 384px;
+      padding: 22px;
+      box-shadow: var(--modal-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: popIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .modal-title { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.3; }
+    .modal-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-muted); }
+
+    /* Streak Achievement & Celebration Popups (Streak-Colored Card UI) */
+    .streak-popup-panel {
+      position: relative;
+      width: 100%;
+      max-width: 396px;
+      padding: 20px 18px 20px;
+      border-radius: 26px;
+      background: var(--sp-bg, #f27405);
+      border: 2px solid var(--sp-dark, #bf5400);
+      border-bottom-width: 5px;
+      color: #ffffff;
+      box-shadow: var(--modal-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: popIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .streak-popup-panel.is-celebrate {
+      animation: celebrateBounce 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sp-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.88);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
+    }
+    .sp-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+    .sp-close:active { transform: scale(0.92); }
+
+    .sp-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 8px;
+      gap: 4px;
+    }
+    .sp-hero-logo {
+      min-width: 112px;
+      height: 128px;
+      padding: 0 6px;
+      border: 0;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 140ms ease;
+    }
+    button.sp-hero-logo:hover { transform: scale(1.05); }
+    .sp-hero-logo svg { overflow: visible; display: block; }
+    .sp-hero-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    /* 7-Day Week Tracker Grid (Mo - Su) */
+    .sp-week-wrap {
+      padding: 2px 2px 0;
+    }
+    .sp-week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .sp-day-col {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-top: 26px;
+    }
+    .sp-day-pill {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: var(--sp-card, #fff9ee);
+      color: var(--sp-dark, #bf5400);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.10);
+    }
+    .sp-day-col:first-child .sp-day-pill {
+      left: 0;
+      transform: none;
+    }
+    .sp-day-col:last-child .sp-day-pill {
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+    .sp-day-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 42px;
+      border-radius: 11px;
+      background: var(--sp-box-bg, rgba(0, 0, 0, 0.16));
+      border: 2px solid var(--sp-box-border, rgba(0, 0, 0, 0.10));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 140ms ease;
+    }
+    .sp-day-box.is-done {
+      background: var(--sp-card, #fff9ee);
+      border-color: rgba(255, 255, 255, 0.72);
+      color: var(--sp-check, #f27405);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.10);
+    }
+    .sp-day-box.is-today {
+      border-color: rgba(255, 255, 255, 0.95);
+    }
+    .sp-day-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.86);
+      line-height: 1;
+    }
+    .sp-day-lbl.is-today {
+      color: #ffffff;
+      font-weight: 900;
+    }
+
+    /* Warm Cream Inner Card */
+    .sp-cream-card {
+      background: var(--sp-card, #fff9ee);
+      color: var(--sp-text, #3f2208);
+      border-radius: 18px;
+      border: 2px solid rgba(0, 0, 0, 0.08);
+      border-bottom-width: 4px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .sp-card-row {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+    .sp-icon-badge {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 13px;
+      background: var(--sp-icon-bg, var(--sp-bg, #f27405));
+      border: 2px solid var(--sp-dark, #bf5400);
+      border-bottom-width: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sp-row-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      text-align: left;
+    }
+    .sp-row-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sp-row-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--sp-text, #3f2208);
+      line-height: 1.2;
+    }
+    .sp-row-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--sp-dark, #bf5400);
+      white-space: nowrap;
+    }
+    .sp-prog-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sp-prog-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--sp-track, rgba(0, 0, 0, 0.10));
+      overflow: hidden;
+    }
+    .sp-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--sp-icon-bg, var(--sp-bg, #f27405));
+      transition: width 300ms ease;
+    }
+    .sp-prog-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sp-muted, #8a6846);
+      white-space: nowrap;
+    }
+    .sp-prog-note strong {
+      color: var(--sp-text, #3f2208);
+      font-weight: 800;
+    }
+    .sp-divider {
+      border: 0;
+      border-top: 1px solid rgba(0, 0, 0, 0.09);
+      margin: 0;
+    }
+    .sp-unlocked-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .sp-fire-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(0, 0, 0, 0.10);
+      border-bottom-width: 3px;
+      background: #ffffff;
+      color: var(--sp-text, #3f2208);
+      font-size: 12px;
+      font-weight: 800;
+      transition: transform 90ms ease, background-color 140ms ease;
+    }
+    .sp-fire-pill:hover {
+      background: rgba(255, 255, 255, 0.85);
+      transform: translateY(-1px);
+    }
+    .sp-fire-pill:active {
+      transform: translateY(1px);
+      border-bottom-width: 1.5px;
+    }
+    .sp-continue-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 15px;
+      border: 2px solid rgba(0, 0, 0, 0.10);
+      border-bottom-width: 4px;
+      background: var(--sp-card, #fff9ee);
+      color: var(--sp-dark, #bf5400);
+      font-size: 15px;
+      font-weight: 800;
+      transition: transform 90ms ease, border-bottom-width 90ms ease, filter 140ms ease;
+    }
+    .sp-continue-btn:hover { filter: brightness(1.03); }
+    .sp-continue-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    .sp-celebrate-copy {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--sp-text, #3f2208);
+    }
+    .sp-celebrate-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sp-muted, #8a6846);
+    }
+
+    /* New Year Celebration Popup */
+    .achieve-panel {
+      text-align: center;
+      padding: 32px 24px 26px;
+      border-radius: 26px;
+      gap: 18px;
+      animation: celebrateBounce 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .achieve-box {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface-subtle);
+      padding: 16px 18px;
+    }
+    .ny-badge {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto;
+      border-radius: 22px;
+      background: var(--clean-bg);
+      border: 2px solid var(--clean-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ny-year {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: #f59e0b;
+      font-variant-numeric: tabular-nums;
+    }
+    .ny-title {
+      margin: 6px 0 0;
+      font-size: 21px;
+      font-weight: 800;
+    }
+    .ny-body {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+    .field-help { margin: 0 0 8px; font-size: 12px; color: var(--text-muted); }
+    .text-area, .date-field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 13px;
+      color: var(--text);
+    }
+    .text-area { resize: none; }
+    .text-area:focus, .date-field:focus { outline: none; border-color: var(--primary); }
+
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .row-inline { display: flex; gap: 8px; align-items: center; }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 2px 0; }
+
+    /* Reassurance Modal */
+    .reassure-panel { text-align: center; padding: 24px 22px; }
+    .reassure-badge {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto;
+      border-radius: 16px;
+      background: var(--clean-bg);
+      border: 2px solid var(--clean-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .reassure-text { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--modal-shadow);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .toast.is-open { display: flex; }
+    .hidden { display: none !important; }
+
+    /* Living Fire & Smooth Plasma Keyframes */
+    @keyframes flameOuter {
+      0%, 100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+      25% { transform: scaleX(0.97) scaleY(1.04) skewX(-2deg); }
+      55% { transform: scaleX(1.03) scaleY(0.97) skewX(2deg); }
+      80% { transform: scaleX(0.98) scaleY(1.03) skewX(-1deg); }
+    }
+    @keyframes flameMid {
+      0%, 100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+      30% { transform: scaleX(1.04) scaleY(1.06) skewX(2.5deg); }
+      65% { transform: scaleX(0.95) scaleY(0.95) skewX(-2.5deg); }
+    }
+    @keyframes flameCore {
+      0%, 100% { transform: scale(1) translateY(0); opacity: 0.96; }
+      45% { transform: scale(1.08, 1.12) translateY(-1px); opacity: 1; }
+      75% { transform: scale(0.94, 0.96) translateY(0.5px); opacity: 0.88; }
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.28; transform: scale(0.96); }
+      50% { opacity: 0.56; transform: scale(1.08); }
+    }
+    @keyframes plasmaWave {
+      0%, 100% { transform: scale(1) translateY(0) skewX(0deg); opacity: 0.78; }
+      35% { transform: scale(1.04, 1.08) translateY(-1.5px) skewX(-3deg); opacity: 1; }
+      70% { transform: scale(0.96, 0.97) translateY(0.5px) skewX(3deg); opacity: 0.82; }
+    }
+    @keyframes flarePulse {
+      0%, 100% { transform: scale(0.96); opacity: 0.72; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes sparkRiseA {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      18% { opacity: 0.95; }
+      100% { transform: translate(-5px, -20px) scale(0.2); opacity: 0; }
+    }
+    @keyframes sparkRiseB {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      20% { opacity: 0.9; }
+      100% { transform: translate(6px, -22px) scale(0.15); opacity: 0; }
+    }
+    @keyframes sparkRiseC {
+      0% { transform: translate(0, 0) scale(0.9); opacity: 0; }
+      25% { opacity: 0.85; }
+      100% { transform: translate(-2px, -17px) scale(0.2); opacity: 0; }
+    }
+    @keyframes starTwinkle {
+      0%, 100% { transform: scale(0.65) rotate(0deg); opacity: 0.35; }
+      50% { transform: scale(1.18) rotate(22deg); opacity: 1; }
+    }
+    @keyframes miniFlicker {
+      0%, 100% { transform: scale(1) skewX(0deg); }
+      35% { transform: scale(1.05, 1.08) skewX(-2.5deg); }
+      70% { transform: scale(0.96, 0.97) skewX(2deg); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes celebrateBounce {
+      0% { transform: scale(0.75) translateY(10px); opacity: 0; }
+      60% { transform: scale(1.06) translateY(-3px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes cellPop {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    @keyframes orbGlow {
+      0%, 100% { box-shadow: 0 0 10px 3px rgba(251, 191, 36, 0.65); transform: translate(-50%, -50%) scale(1); }
+      50% { box-shadow: 0 0 18px 6px rgba(253, 224, 71, 0.9); transform: translate(-50%, -50%) scale(1.08); }
+    }
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    .streak-logo-float { animation: logoFloat 2.6s ease-in-out infinite; }
+    .flame-outer  { transform-origin: 50px 88px; animation: flameOuter 2.1s ease-in-out infinite; }
+    .flame-mid    { transform-origin: 50px 88px; animation: flameMid 1.65s ease-in-out infinite; }
+    .flame-core   { transform-origin: 50px 84px; animation: flameCore 1.25s ease-in-out infinite; }
+    .flame-glow   { transform-box: fill-box; transform-origin: center; animation: glowPulse 2.4s ease-in-out infinite; }
+    .flame-flare  { transform-origin: 50px 82px; animation: flarePulse 1.75s ease-in-out infinite; }
+    .plasma-wisp  { transform-origin: 50px 86px; animation: plasmaWave 1.9s ease-in-out infinite; }
+    .plasma-wisp-b { transform-origin: 50px 86px; animation: plasmaWave 2.3s ease-in-out 0.6s infinite; }
+    .spark-a      { animation: sparkRiseA 2.3s ease-out infinite; }
+    .spark-b      { animation: sparkRiseB 2.8s ease-out 0.9s infinite; }
+    .spark-c      { animation: sparkRiseC 2.5s ease-out 1.6s infinite; }
+    .star-twinkle { transform-box: fill-box; transform-origin: center; animation: starTwinkle 1.8s ease-in-out infinite; }
+    .star-delay-1 { animation-delay: 0.55s; }
+    .star-delay-2 { animation-delay: 1.1s; }
+    .mini-flame   { transform-box: fill-box; transform-origin: center bottom; animation: miniFlicker 1.9s ease-in-out infinite; }
+    .cell-pop     { animation: cellPop 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .streak-logo-float, .flame-outer, .flame-mid, .flame-core, .flame-glow, .flame-flare,
+      .plasma-wisp, .plasma-wisp-b, .spark-a, .spark-b, .spark-c,
+      .star-twinkle, .mini-flame, .cell-pop, .modal-panel, .achieve-panel, .streak-popup-panel {
+        animation: none !important;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .shell { padding: 14px 12px 28px; }
+      .calendar-card { padding: 14px 10px; }
+      .day-cell { height: 46px; border-radius: 10px; }
+      .hero-flame-btn { height: 46px; }
+      .hero-timer { font-size: 46px; }
+      .hero-message { font-size: 16px; }
+      .streak-popup-panel { padding: 18px 14px; gap: 14px; }
+      .sp-week-grid { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <!-- Minimal Corner Controls -->
+    <div class="top-tools">
+      <button id="btn-milestones" type="button" class="tactile-btn is-icon" title="Open streak achievement bar" aria-label="Open streak achievement bar">
+        <svg id="trophy-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+      </button>
+
+      <div class="top-tools-right">
+        <button id="btn-sound" type="button" class="tactile-btn is-icon" title="Play music &amp; sounds (muted)" aria-label="Play music and sounds" aria-pressed="false"></button>
+        <button id="btn-theme" type="button" class="tactile-btn is-icon" title="Switch theme: System, Light, or Dark" aria-label="Switch theme mode"></button>
+        <button id="btn-settings" type="button" class="tactile-btn is-icon" title="Settings, theme, and local backup" aria-label="Settings and backup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Hero: Centered Small Streak Number + Main Live Timer + Personalized Message -->
+    <section class="hero" aria-label="Current streak timer">
+      <button id="hero-flame-wrap" type="button" class="hero-flame-btn" title="Tap to hear your current streak sound" aria-label="Current streak emblem"></button>
+      <div class="hero-timer-wrap">
+        <span id="stat-current-streak" class="sr-only">0</span>
+        <h1 id="hero-timer" class="hero-timer">00:00:00</h1>
+      </div>
+      <p id="hero-message" class="hero-message"></p>
+    </section>
+
+    <!-- 3 Tactile Stat Cards -->
+    <section class="stats-grid" aria-label="Streak statistics">
+      <div class="tactile-card stat-tile">
+        <div id="stat-best-streak" class="stat-val">0</div>
+        <div class="stat-lbl">Best streak</div>
+      </div>
+      <div class="tactile-card stat-tile">
+        <div id="stat-clean-days" class="stat-val">0</div>
+        <div class="stat-lbl">Clean days</div>
+      </div>
+      <div class="tactile-card stat-tile">
+        <div id="stat-slips" class="stat-val">0</div>
+        <div class="stat-lbl">Slips</div>
+      </div>
+    </section>
+
+    <!-- Minimalist Calendar Card -->
+    <section class="tactile-card calendar-card" aria-label="Monthly streak calendar">
+      <div class="cal-head">
+        <button id="btn-prev-month" type="button" class="tactile-btn is-round" aria-label="Previous month">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button id="calendar-month-label" type="button" class="cal-month-btn" title="Jump to current month">December 2026</button>
+        <button id="btn-next-month" type="button" class="tactile-btn is-round" aria-label="Next month">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="weekdays" aria-hidden="true">
+        <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+      </div>
+      <div id="calendar-grid" class="cal-grid" role="grid" aria-label="Calendar days"></div>
+    </section>
+
+    <!-- Quiet Local Storage Indicator -->
+    <footer class="footer-note">
+      <span id="storage-dot" class="status-dot"></span>
+      <span id="storage-status-text">Saved locally in this browser</span>
+    </footer>
+  </main>
+
+  <!-- Streak Achievement Popup Menu (Dynamic Streak-Colored UI) -->
+  <div id="milestones-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ms-bar-headline">
+    <div id="ms-popup-panel" class="streak-popup-panel">
+      <button id="btn-close-milestones" type="button" class="sp-close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+
+      <div class="sp-hero">
+        <div id="ms-bar-flame" class="sp-hero-logo"></div>
+        <h2 id="ms-bar-headline" class="sp-hero-title">Day Streak!</h2>
+      </div>
+
+      <div class="sp-week-wrap">
+        <div id="ms-week-grid" class="sp-week-grid"></div>
+      </div>
+
+      <div class="sp-cream-card">
+        <div class="sp-card-row">
+          <div id="ms-next-icon" class="sp-icon-badge" aria-hidden="true"></div>
+          <div class="sp-row-body">
+            <div class="sp-row-head">
+              <span id="ms-next-title" class="sp-row-title">7 Day streak</span>
+              <span id="ms-next-tag" class="sp-row-tag">1w</span>
+            </div>
+            <div class="sp-prog-line">
+              <div class="sp-prog-track"><div id="ms-next-fill" class="sp-prog-fill" style="width:0%;"></div></div>
+              <span id="ms-next-note" class="sp-prog-note"></span>
+            </div>
+          </div>
+        </div>
+
+        <hr class="sp-divider" />
+
+        <div class="sp-card-row">
+          <div id="ms-ach-icon" class="sp-icon-badge" aria-hidden="true"></div>
+          <div class="sp-row-body">
+            <div class="sp-row-head">
+              <span class="sp-row-title">Streak flames</span>
+              <span id="ms-ach-tag" class="sp-row-tag">0 / 12</span>
+            </div>
+            <div class="sp-prog-line">
+              <div class="sp-prog-track"><div id="ms-ach-fill" class="sp-prog-fill" style="width:0%;"></div></div>
+              <span id="ms-ach-note" class="sp-prog-note"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ms-unlocked-section" class="hidden">
+          <div id="ms-unlocked-row" class="sp-unlocked-row"></div>
+        </div>
+      </div>
+
+      <button id="btn-ms-continue" type="button" class="sp-continue-btn">Continue</button>
+    </div>
+  </div>
+
+  <!-- Achievement Achieved Celebration Popup (Dynamic Streak-Colored UI + Anime Girl Piwpiw Sound) -->
+  <div id="achieve-modal" class="modal-backdrop is-top" role="dialog" aria-modal="true" aria-labelledby="achieve-streak-label">
+    <div id="achieve-popup-panel" class="streak-popup-panel is-celebrate">
+      <button id="btn-close-achieve" type="button" class="sp-close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+
+      <div class="sp-hero">
+        <button id="achieve-emblem" type="button" data-sound="custom" class="sp-hero-logo" title="Tap to replay celebration sound" aria-label="Replay celebration sound"></button>
+        <div id="achieve-big-num" class="sr-only">7</div>
+        <h2 id="achieve-streak-label" class="sp-hero-title">Day Streak!</h2>
+      </div>
+
+      <div class="sp-cream-card">
+        <div class="sp-card-row">
+          <div id="achieve-card-icon" class="sp-icon-badge" aria-hidden="true"></div>
+          <div class="sp-row-body">
+            <p id="achieve-congrats" class="sp-celebrate-copy"></p>
+            <p id="achieve-unlock-note" class="sp-celebrate-sub"></p>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-achieve-continue" type="button" class="sp-continue-btn">Continue</button>
+    </div>
+  </div>
+
+  <!-- Yearly New Year Progress Popup (Every January 1st / Start of New Year) -->
+  <div id="newyear-modal" class="modal-backdrop is-top" role="dialog" aria-modal="true" aria-labelledby="newyear-title">
+    <div class="tactile-card modal-panel achieve-panel">
+      <div class="ny-badge" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+          <path class="star-twinkle" d="M24 4L28.5 18.5L43 23L28.5 27.5L24 42L19.5 27.5L5 23L19.5 18.5L24 4Z" fill="#f59e0b"/>
+          <path d="M24 12L26.5 20.5L35 23L26.5 25.5L24 34L21.5 25.5L13 23L21.5 20.5L24 12Z" fill="#fef08a"/>
+          <circle class="spark-a" cx="11" cy="11" r="2.2" fill="#fde047"/>
+          <circle class="spark-b" cx="37" cy="12" r="2" fill="#38bdf8"/>
+          <circle class="spark-c" cx="36" cy="36" r="1.8" fill="#fb923c"/>
+        </svg>
+      </div>
+      <div>
+        <div id="newyear-year" class="ny-year">2027</div>
+        <h2 id="newyear-title" class="ny-title">Happy New Year!</h2>
+      </div>
+      <div class="achieve-box">
+        <p id="newyear-body" class="ny-body"></p>
+      </div>
+      <button id="btn-newyear-ok" type="button" class="tactile-btn is-continue is-full">LET US MAKE GOOD PROGRESS</button>
+    </div>
+  </div>
+
+  <!-- Day Log / Note Modal -->
+  <div id="day-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
+    <div class="tactile-card modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="day-modal-title" class="modal-title">Date</h2>
+          <p id="day-modal-status" class="modal-sub"></p>
+        </div>
+        <button id="btn-close-day-modal" type="button" class="tactile-btn is-icon" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div>
+        <label for="day-note-input" class="field-label">Private note (optional)</label>
+        <textarea id="day-note-input" class="text-area" rows="2" maxlength="240" placeholder="How were you feeling? Any trigger to notice..."></textarea>
+      </div>
+
+      <div id="day-modal-actions" class="stack"></div>
+    </div>
+  </div>
+
+  <!-- Compassionate Reassurance Popup -->
+  <div id="reassure-modal" class="modal-backdrop is-top" role="dialog" aria-modal="true" aria-labelledby="reassure-title">
+    <div class="tactile-card modal-panel reassure-panel">
+      <div class="reassure-badge" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <path d="M12 20.5s-7.5-4.6-9.3-9C1.3 8.1 3.5 4.5 7 4.5c2 0 3.6 1.1 5 2.7 1.4-1.6 3-2.7 5-2.7 3.5 0 5.7 3.6 4.3 7-1.8 4.4-9.3 9-9.3 9Z" fill="#f59e0b" opacity="0.24" stroke="#f59e0b" stroke-width="1.9" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h2 id="reassure-title" class="modal-title">Do not blame yourself</h2>
+        <p id="reassure-body" class="reassure-text"></p>
+      </div>
+      <div class="stack">
+        <button id="btn-reassure-ok" type="button" class="tactile-btn is-primary is-full">I am okay, keep going</button>
+        <button id="btn-reassure-undo" type="button" class="link-subtle hidden" data-sound="custom">Undo that change</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Local Backup Modal -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="tactile-card modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="settings-modal-title" class="modal-title">Settings &amp; Local Data</h2>
+          <p class="modal-sub">Stored privately on your device.</p>
+        </div>
+        <button id="btn-close-settings" type="button" class="tactile-btn is-icon" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div>
+        <label for="settings-name-input" class="field-label">Your name</label>
+        <div class="row-inline">
+          <input id="settings-name-input" class="text-input" type="text" maxlength="32" placeholder="What should I call you?" />
+          <button id="btn-save-name" type="button" data-sound="custom" class="tactile-btn is-primary">Save</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <div class="field-label">Theme</div>
+        <div class="row-3" role="radiogroup" aria-label="Theme mode">
+          <button id="theme-opt-system" type="button" data-theme-choice="system" class="tactile-btn theme-seg-btn">System</button>
+          <button id="theme-opt-light" type="button" data-theme-choice="light" class="tactile-btn theme-seg-btn">Light</button>
+          <button id="theme-opt-dark" type="button" data-theme-choice="dark" class="tactile-btn theme-seg-btn">Dark</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <label for="input-start-date" class="field-label">Tracking start date</label>
+        <p class="field-help">Unmarked days from this date onward automatically create your fire streak.</p>
+        <div class="row-inline">
+          <input id="input-start-date" class="date-field" type="date" min="2000-01-01" />
+          <button id="btn-save-start-date" type="button" data-sound="custom" class="tactile-btn is-primary">Save</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <div class="field-label">Backup &amp; Restore</div>
+        <div class="row-2">
+          <button id="btn-export-json" type="button" class="tactile-btn">Export JSON</button>
+          <button id="btn-import-json" type="button" class="tactile-btn">Import JSON</button>
+          <input id="input-import-file" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <button id="btn-reset-all" type="button" class="tactile-btn is-danger-soft is-full">Reset All Data</button>
+    </div>
+  </div>
+
+  <!-- Welcome Name Onboarding Popup (Shown before landing page on first visit) -->
+  <div id="name-modal" class="modal-backdrop is-onboarding" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
+    <div class="tactile-card modal-panel name-panel">
+      <div id="name-modal-icon" class="name-icon" aria-hidden="true"></div>
+      <h2 id="name-modal-title" class="name-heading">Hey, before we start the clock, what should I call you? 👀</h2>
+      <form id="name-modal-form" class="name-form">
+        <input id="input-user-name" class="text-input" type="text" maxlength="32" autocomplete="given-name" placeholder="Type your name..." required />
+        <button id="btn-start-clock" type="submit" data-sound="custom" class="tactile-btn is-primary is-full">Start the clock</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quiet Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toast-message"></span>
+    <button id="toast-undo" type="button" class="link-subtle hidden" data-sound="custom">Undo</button>
+  </div>
+
+  <!-- Hidden iOS Safari switch proxy for native haptic fallback -->
+  <label id="haptic-proxy" data-haptic-proxy="1" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;" aria-hidden="true">
+    <input id="haptic-switch" type="checkbox" switch tabindex="-1" />
+  </label>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'streak_calendar_v1';
+      const LEGACY_KEY = 'ember_streak_calendar_v1';
+
+      // 12 Milestones: 1d, 3d, 5d, 7d, 14d, 30d, 60d (2m), 90d (3m), 180d (6m), 240d (8m), 365d (1y), 730d (2y)
+      const MILESTONES = [
+        {
+          tier: 1, days: 1, short: '1d', name: 'First Spark',
+          flameLabel: 'Red Orange Flame',
+          congrats: 'Congrats on starting your 1 day clean streak!',
+          accent: '#ea580c', barStart: '#ea580c', barEnd: '#fb923c',
+          outerTop: '#f97316', outerMid: '#ea580c', outerBot: '#c2410c',
+          midTop: '#fbbf24', midBot: '#f97316', core: '#fef08a', glow: '#ea580c',
+          sparks: ['#fb923c', '#f97316', '#fde047'],
+          cosmic: false
+        },
+        {
+          tier: 2, days: 3, short: '3d', name: 'Kindling',
+          flameLabel: 'Campfire Orange',
+          congrats: 'Congrats on staying clean for 3 days in a row!',
+          accent: '#f97316', barStart: '#f97316', barEnd: '#fbbf24',
+          outerTop: '#fb923c', outerMid: '#f97316', outerBot: '#ea580c',
+          midTop: '#fde047', midBot: '#fb923c', core: '#fef9c3', glow: '#f97316',
+          sparks: ['#fbbf24', '#fb923c', '#fef08a'],
+          cosmic: false
+        },
+        {
+          tier: 3, days: 5, short: '5d', name: 'Rising Heat',
+          flameLabel: 'Bright Tangerine Blaze',
+          congrats: 'Congrats on staying clean for 5 days in a row!',
+          accent: '#fb923c', barStart: '#f97316', barEnd: '#fcd34d',
+          outerTop: '#fdba74', outerMid: '#fb923c', outerBot: '#ea580c',
+          midTop: '#fef08a', midBot: '#fbbf24', core: '#fffbeb', glow: '#fb923c',
+          sparks: ['#fde047', '#fdba74', '#ffffff'],
+          cosmic: false
+        },
+        {
+          tier: 4, days: 7, short: '7d', name: '1 Week',
+          flameLabel: 'Blazing Amber Gold',
+          congrats: 'Congrats on staying clean for 7 days in a row!',
+          accent: '#f59e0b', barStart: '#f59e0b', barEnd: '#fde047',
+          outerTop: '#fcd34d', outerMid: '#f59e0b', outerBot: '#d97706',
+          midTop: '#fef08a', midBot: '#fbbf24', core: '#fffbeb', glow: '#f59e0b',
+          sparks: ['#fde047', '#f59e0b', '#ffffff'],
+          cosmic: false
+        },
+        {
+          tier: 5, days: 14, short: '14d', name: '2 Weeks',
+          flameLabel: 'Solar White Gold',
+          congrats: 'Congrats on staying clean for 14 days in a row!',
+          accent: '#eab308', barStart: '#eab308', barEnd: '#fef08a',
+          outerTop: '#fef08a', outerMid: '#facc15', outerBot: '#ca8a04',
+          midTop: '#ffffff', midBot: '#fef08a', core: '#ffffff', glow: '#fde047',
+          sparks: ['#ffffff', '#fef08a', '#facc15'],
+          cosmic: false
+        },
+        {
+          tier: 6, days: 30, short: '1m', name: '1 Month',
+          flameLabel: 'Plasma Cyan Fire',
+          congrats: 'Congrats on staying clean for 30 days in a row!',
+          accent: '#06b6d4', barStart: '#0891b2', barEnd: '#67e8f9',
+          outerTop: '#67e8f9', outerMid: '#06b6d4', outerBot: '#0284c7',
+          midTop: '#cffafe', midBot: '#22d3ee', core: '#ffffff', glow: '#06b6d4',
+          sparks: ['#a5f3fc', '#22d3ee', '#ffffff'],
+          cosmic: false
+        },
+        {
+          tier: 7, days: 60, short: '2m', name: '2 Months',
+          flameLabel: 'Glacial Sky Flame',
+          congrats: 'Congrats on staying clean for 2 months in a row!',
+          accent: '#0ea5e9', barStart: '#0284c7', barEnd: '#7dd3fc',
+          outerTop: '#bae6fd', outerMid: '#0ea5e9', outerBot: '#0369a1',
+          midTop: '#f0f9ff', midBot: '#38bdf8', core: '#ffffff', glow: '#38bdf8',
+          sparks: ['#e0f2fe', '#38bdf8', '#ffffff'],
+          cosmic: false
+        },
+        {
+          tier: 8, days: 90, short: '3m', name: '3 Months',
+          flameLabel: 'Electric Blue Fire',
+          congrats: 'Congrats on staying clean for 3 months in a row!',
+          accent: '#3b82f6', barStart: '#1d4ed8', barEnd: '#93c5fd',
+          outerTop: '#93c5fd', outerMid: '#3b82f6', outerBot: '#1d4ed8',
+          midTop: '#dbeafe', midBot: '#60a5fa', core: '#ffffff', glow: '#3b82f6',
+          sparks: ['#bfdbfe', '#60a5fa', '#ffffff'],
+          cosmic: false
+        },
+        {
+          tier: 9, days: 180, short: '6m', name: '6 Months',
+          flameLabel: 'Supernova Cobalt Blue',
+          congrats: 'Congrats on staying clean for 6 months in a row!',
+          accent: '#2563eb', barStart: '#1e3a8a', barEnd: '#bfdbfe',
+          outerTop: '#bfdbfe', outerMid: '#2563eb', outerBot: '#1e3a8a',
+          midTop: '#ffffff', midBot: '#93c5fd', core: '#ffffff', glow: '#60a5fa',
+          sparks: ['#ffffff', '#93c5fd', '#38bdf8'],
+          cosmic: false
+        },
+        {
+          tier: 10, days: 240, short: '8m', name: '8 Months',
+          flameLabel: 'Hypernova Sapphire Blue',
+          congrats: 'Congrats on staying clean for 8 months in a row!',
+          accent: '#4f46e5', barStart: '#1e1b4b', barEnd: '#818cf8',
+          outerTop: '#c7d2fe', outerMid: '#4f46e5', outerBot: '#1e1b4b',
+          midTop: '#ffffff', midBot: '#818cf8', core: '#ffffff', glow: '#6366f1',
+          sparks: ['#ffffff', '#c7d2fe', '#60a5fa'],
+          cosmic: false
+        },
+        {
+          tier: 11, days: 365, short: '1y', name: '1 Year',
+          flameLabel: 'Black Starlight Plasma',
+          congrats: 'Congrats on staying clean for 1 full year!',
+          accent: '#94a3b8', barStart: '#1e293b', barEnd: '#cbd5e1',
+          outerTop: '#1e2235', outerMid: '#090a12', outerBot: '#020307',
+          midTop: '#2c314d', midBot: '#06070d', core: '#ffffff', glow: '#e2e8f0',
+          sparks: ['#ffffff', '#fef08a', '#cbd5e1'],
+          cosmic: true, eclipse: false
+        },
+        {
+          tier: 12, days: 730, short: '2y', name: '2 Years',
+          flameLabel: 'Eternal Eclipse Plasma',
+          congrats: 'Congrats on staying clean for 2 full years!',
+          accent: '#fde047', barStart: '#0f172a', barEnd: '#fde047',
+          outerTop: '#18142b', outerMid: '#05050a', outerBot: '#000003',
+          midTop: '#2a2240', midBot: '#05050c', core: '#fef08a', glow: '#fde047',
+          sparks: ['#fef08a', '#ffffff', '#c4b5fd'],
+          cosmic: true, eclipse: true
+        }
+      ];
+
+      function getTierForDays(days) {
+        if (days <= 0) return null;
+        let current = MILESTONES[0];
+        for (const ms of MILESTONES) {
+          if (days >= ms.days) current = ms;
+        }
+        return current;
+      }
+
+      function getResolvedTheme() {
+        if (state.theme === 'light' || state.theme === 'dark') return state.theme;
+        try {
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+        } catch (err) {
+          // ignore
+        }
+        return 'dark';
+      }
+
+      function getFireColorForText(tierObj) {
+        if (!tierObj) return '#f59e0b';
+        const isDark = getResolvedTheme() === 'dark';
+        if (tierObj.eclipse) return isDark ? '#fde047' : '#b45309';
+        if (tierObj.cosmic) return isDark ? '#e2e8f0' : '#1e293b';
+        return tierObj.accent;
+      }
+
+      function getTrophyStrokeColor(tierObj) {
+        if (!tierObj) return 'var(--text-muted)';
+        const isDark = getResolvedTheme() === 'dark';
+        if (tierObj.eclipse) return isDark ? '#fde047' : '#a16207';
+        if (tierObj.cosmic) return isDark ? '#e2e8f0' : '#1e293b';
+        return tierObj.accent;
+      }
+
+      // Dynamic popup UI color palette per achievement streak tier
+      function getPopupPalette(tierObj) {
+        if (!tierObj) {
+          return {
+            bg: '#3d4052', dark: '#282A36', iconBg: '#4c5066', card: '#f8fafc',
+            text: '#1e293b', muted: '#64748b', track: 'rgba(15, 23, 42, 0.12)',
+            boxBg: 'rgba(255, 255, 255, 0.12)', boxBorder: 'rgba(255, 255, 255, 0.14)',
+            check: '#3d4052'
+          };
+        }
+        const map = {
+          1: {
+            bg: '#e55309', dark: '#b33b00', iconBg: '#e55309', card: '#fff9ee',
+            text: '#3f2208', muted: '#8a6846', track: 'rgba(180, 90, 10, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#e55309'
+          },
+          2: {
+            bg: '#f27405', dark: '#bf5400', iconBg: '#f27405', card: '#fff9ee',
+            text: '#3f2208', muted: '#8a6846', track: 'rgba(190, 95, 10, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#f27405'
+          },
+          3: {
+            bg: '#f58200', dark: '#be6000', iconBg: '#f58200', card: '#fff9ee',
+            text: '#3f2208', muted: '#8a6846', track: 'rgba(190, 105, 10, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#f58200'
+          },
+          4: {
+            bg: '#e08900', dark: '#a96300', iconBg: '#e08900', card: '#fff9ee',
+            text: '#3f2208', muted: '#8a6846', track: 'rgba(180, 110, 10, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#e08900'
+          },
+          5: {
+            bg: '#c48a04', dark: '#8f6100', iconBg: '#c48a04', card: '#fffdf2',
+            text: '#3b2806', muted: '#846d3d', track: 'rgba(160, 115, 10, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#c48a04'
+          },
+          6: {
+            bg: '#0891b2', dark: '#0c647d', iconBg: '#0891b2', card: '#f2fcff',
+            text: '#0c2d3d', muted: '#4f7282', track: 'rgba(8, 145, 178, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#0891b2'
+          },
+          7: {
+            bg: '#0284c7', dark: '#035d8f', iconBg: '#0284c7', card: '#f2f9ff',
+            text: '#0c2842', muted: '#4e6d87', track: 'rgba(2, 132, 199, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#0284c7'
+          },
+          8: {
+            bg: '#2563eb', dark: '#1a44a6', iconBg: '#2563eb', card: '#f3f7ff',
+            text: '#12234d', muted: '#51648a', track: 'rgba(37, 99, 235, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#2563eb'
+          },
+          9: {
+            bg: '#1d4ed8', dark: '#15379c', iconBg: '#1d4ed8', card: '#f2f6ff',
+            text: '#11204a', muted: '#506187', track: 'rgba(29, 78, 216, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.16)', boxBorder: 'rgba(0, 0, 0, 0.12)', check: '#1d4ed8'
+          },
+          10: {
+            bg: '#4338ca', dark: '#2f2594', iconBg: '#4338ca', card: '#f5f4ff',
+            text: '#1b174a', muted: '#5c5787', track: 'rgba(67, 56, 202, 0.16)',
+            boxBg: 'rgba(0, 0, 0, 0.18)', boxBorder: 'rgba(0, 0, 0, 0.14)', check: '#4338ca'
+          },
+          11: {
+            bg: '#151826', dark: '#090b12', iconBg: '#1e2235', card: '#f8fafc',
+            text: '#0f172a', muted: '#475569', track: 'rgba(15, 23, 42, 0.13)',
+            boxBg: 'rgba(255, 255, 255, 0.10)', boxBorder: 'rgba(203, 213, 225, 0.22)', check: '#0f172a'
+          },
+          12: {
+            bg: '#161126', dark: '#090612', iconBg: '#231b3a', card: '#fffdf4',
+            text: '#1f1833', muted: '#645a7a', track: 'rgba(180, 140, 20, 0.18)',
+            boxBg: 'rgba(253, 224, 71, 0.10)', boxBorder: 'rgba(253, 224, 71, 0.28)', check: '#a16207'
+          }
+        };
+        return map[tierObj.tier] || map[2];
+      }
+
+      function applyPopupPalette(panelEl, tierObj) {
+        if (!panelEl) return;
+        const pal = getPopupPalette(tierObj);
+        panelEl.style.setProperty('--sp-bg', pal.bg);
+        panelEl.style.setProperty('--sp-dark', pal.dark);
+        panelEl.style.setProperty('--sp-icon-bg', pal.iconBg);
+        panelEl.style.setProperty('--sp-card', pal.card);
+        panelEl.style.setProperty('--sp-text', pal.text);
+        panelEl.style.setProperty('--sp-muted', pal.muted);
+        panelEl.style.setProperty('--sp-track', pal.track);
+        panelEl.style.setProperty('--sp-box-bg', pal.boxBg);
+        panelEl.style.setProperty('--sp-box-border', pal.boxBorder);
+        panelEl.style.setProperty('--sp-check', pal.check);
+      }
+
+      function prefersReducedMotion() {
+        try {
+          return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        } catch (err) {
+          return false;
+        }
+      }
+
+      const PERSONALIZED_MESSAGES = {
+        restart: [
+          'Hey {name}, you’re back. That’s what matters.',
+          'The timer reset, {name}. Your progress didn’t.',
+          'Plot twist, {name}. The comeback starts now.',
+          'Still rooting for you, {name}. Always have been.',
+          '{name}, we’ve got a little more experience this time.',
+          'Welcome back, {name}. No awkward questions, I promise.',
+          '{name}, one rough moment doesn’t define you.',
+          'Here we go again, {name}. Same team, fresh start.',
+          '{name}, be a little kinder to yourself today, okay?',
+          'You came back instead of giving up, {name}. That’s a W.'
+        ],
+        under24h: [
+          'You hit start, {name}. I’ll handle the counting.',
+          'So it begins, {name}. 👀',
+          '{name}, your new era just dropped.',
+          'No pressure, {name}. One second at a time.',
+          'Just you, me, and this little timer, {name}.'
+        ],
+        d1to3: [
+          '{name}, you really made it past day one.',
+          'Okay {name}, I see you keeping your promises.',
+          'Look at those numbers growing, {name}.',
+          '{name}, yesterday’s you would be pretty happy right now.',
+          'A little progress looks good on you, {name}.'
+        ],
+        d3to7: [
+          '{name}, you’re actually cooking right now.',
+          'Okayyy {name}, the consistency is showing.',
+          'That timer is getting kinda impressive, {name}.',
+          '{name}, we might have something special going here.',
+          'Look who’s taking themselves seriously, {name}.',
+          '{name}, this whole discipline thing suits you.',
+          'Lowkey starting to get excited for you, {name}.',
+          '{name}, three days ago this was just a plan.',
+          'Someone’s been making good decisions lately, huh {name}?',
+          '{name}, a whole week is getting closer by the second.'
+        ],
+        w1to1m: [
+          '{name}, you’re officially in your locked-in era.',
+          'Damn {name}, save some discipline for the rest of us.',
+          '{name}, the plot is getting good.',
+          'A whole week in the bag, {name}. Casual.',
+          '{name}, you’re making consistency look effortless.',
+          'That’s a pretty serious number up there, {name}.',
+          '{name}, your future self owes you a coffee.',
+          'Okay {name}, we’ve got a streak worth bragging about.',
+          '{name}, the quiet flex is getting louder.',
+          'Whoever said you couldn’t, {name}, owes you an apology.',
+          '{name}, this might be my favorite version of you so far.',
+          'Look at you building a whole new routine, {name}.',
+          '{name}, those little daily choices are adding up beautifully.',
+          'The timer keeps ticking and you keep delivering, {name}.',
+          '{name}, you’ve got some serious main character energy lately.',
+          'At this point, {name}, I’m emotionally invested.',
+          '{name}, your commitment is kinda attractive.',
+          'Somewhere out there, day-one {name} is cheering.',
+          '{name}, you’re giving yourself something real to be proud of.',
+          'Keep doing your thing, {name}. It’s working.'
+        ],
+        m1to3m: [
+          '{name}, remember when this timer was all zeros?',
+          'A whole month of showing up for yourself, {name}. Damn.',
+          '{name}, you’ve been quietly doing something incredible.',
+          'At this point, {name}, the timer is just showing off.',
+          '{name}, your character development deserves a documentary.',
+          'I hope you’re giving yourself enough credit, {name}.',
+          '{name}, you’ve come a long way from that first click.',
+          'Somewhere along the way, {name}, you made this a habit.',
+          '{name}, that’s a lot of promises kept.',
+          'Honestly {name}, I might be your biggest fan.',
+          '{name}, the dedication is getting a little ridiculous.',
+          'You’ve been choosing the long game, {name}, and it shows.',
+          '{name}, this streak deserves its own highlight reel.',
+          'Imagine showing this timer to yourself a month ago, {name}.',
+          '{name}, there’s something really cool about how far you’ve come.',
+          'Even on the boring days, {name}, you kept going.',
+          '{name}, you’ve earned a little moment of appreciation today.',
+          'Your consistency has officially entered the group chat, {name}.',
+          '{name}, you’re building trust with yourself every single day.',
+          'Take a second to enjoy that number, {name}. You earned it.'
+        ],
+        m3to1y: [
+          '{name}, this is getting legendary.',
+          'I remember when we were counting minutes, {name}.',
+          '{name}, you’ve been locked in for an entire season.',
+          'At this rate, {name}, I’m gonna need a bigger timer.',
+          '{name}, the kind of consistency you have is rare.',
+          'That number has a whole story behind it, {name}.',
+          '{name}, imagine how many times you chose yourself to get here.',
+          'You’ve been quietly winning for months, {name}.',
+          '{name}, your day-one self would probably screenshot this.',
+          'Honestly {name}, I’d put that number on a hoodie.',
+          '{name}, you’ve turned a small decision into something massive.',
+          'Look how much life has happened since you started, {name}.',
+          '{name}, you’ve got history with this timer now.',
+          'The dedication is absolutely unhinged, {name}, in the best way.',
+          '{name}, you’ve made hundreds of little decisions that mattered.',
+          'You really meant it when you clicked start, huh {name}?',
+          '{name}, this is what playing the long game looks like.',
+          'Somewhere between then and now, {name}, you grew.',
+          '{name}, you deserve to feel good about this.',
+          'I’d give you a standing ovation if I had legs, {name}.',
+          '{name}, you’ve officially earned veteran status around here.',
+          'That timer has seen some things, {name}.',
+          '{name}, your consistency deserves its own fan club.',
+          'Months later and you’re still here, {name}. Respect.',
+          '{name}, you’ve given yourself a pretty incredible gift.',
+          'This might be the longest situationship I’ve ever had, {name}.',
+          '{name}, every ordinary day helped build something extraordinary.',
+          'You’ve outgrown so many of your old excuses, {name}.',
+          '{name}, I hope you occasionally pause and realize how big this is.',
+          'Your commitment has more screen time than I expected, {name}.',
+          '{name}, the lore behind this streak must be insane.',
+          'You kept going even when the excitement wore off, {name}.',
+          '{name}, you’ve got months of evidence that you can do hard things.',
+          'That little decision aged beautifully, {name}.',
+          '{name}, you’re making your own definition of progress.',
+          'We’ve spent a lot of time together, {name}, and I’m proud of you.',
+          '{name}, you’ve been doing the work when nobody was watching.',
+          'The person who started this would love to meet you, {name}.',
+          '{name}, you’re allowed to be ridiculously proud of yourself.',
+          'I’m running out of ways to say you’re amazing, {name}.',
+          '{name}, your streak has more longevity than most internet trends.',
+          'You’ve given yourself months of reasons to believe in yourself, {name}.',
+          '{name}, this is some premium character development.',
+          'There’s a lot of patience hiding inside that number, {name}.',
+          '{name}, you’ve made showing up for yourself look normal.',
+          'You and that start button really made history, {name}.',
+          '{name}, I hope life outside this timer is treating you well too.',
+          'You’ve come far enough to inspire someone who just started, {name}.',
+          '{name}, whatever comes next, this progress will always be yours.',
+          'Look at us, {name}. Who would’ve thought?'
+        ]
+      };
+
+      const SLIP_REASSURANCES = [
+        {
+          title: 'Do not blame yourself',
+          body: 'A slip is just one moment. It is not your identity and it does not erase the strength you have already built. Let go of the guilt, take a breath, and let tomorrow light a fresh flame.'
+        },
+        {
+          title: 'Go easy on yourself',
+          body: 'Do not put the fault on yourself or carry shame. Change is rarely a straight line, and blaming yourself only makes urges heavier. Forgive yourself right now and keep moving forward.'
+        },
+        {
+          title: 'You are not a failure',
+          body: 'Being honest enough to log this takes courage. Treat this as information, not punishment. You are still learning, and every new clean day starts fresh.'
+        },
+        {
+          title: 'Be gentle with yourself',
+          body: 'Do not beat yourself up for being human. Notice what triggered today without judging yourself, rest well tonight, and let Day 1 start calmly tomorrow.'
+        },
+        {
+          title: 'Progress is never lost',
+          body: 'One tracked day does not undo all the clean days you earned. Release the guilt, speak to yourself like you would a good friend, and keep your head up.'
+        }
+      ];
+
+      const NOTE_REASSURANCES = [
+        {
+          title: 'Honesty beats blame',
+          body: 'Writing your thoughts down is a strong step. Do not put the fault on yourself. Understanding what you felt helps you care for yourself better next time.'
+        },
+        {
+          title: 'Note saved. Stay kind to yourself',
+          body: 'You are learning your patterns, not judging your worth. Let go of harsh judgment and give yourself credit for showing up honestly.'
+        },
+        {
+          title: 'Awareness without guilt',
+          body: 'Every reflection helps you grow stronger. Do not blame yourself for having hard days. You are doing the work, one day at a time.'
+        }
+      ];
+
+      const HAPTIC_TIER_PATTERNS = {
+        0: [8],
+        1: [10],
+        2: [12, 22, 8],
+        3: [12, 18, 12],
+        4: [14, 20, 10],
+        5: [12, 16, 14],
+        6: [10, 14, 10, 14, 12],
+        7: [12, 14, 14, 14, 12],
+        8: [14, 16, 18],
+        9: [12, 14, 16, 14, 20],
+        10: [14, 16, 12, 16, 22],
+        11: [18, 22, 10, 18, 10, 18, 14],
+        12: [20, 20, 12, 16, 12, 16, 24]
+      };
+
+      function triggerHaptic(pattern) {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern || [10]);
+            return;
+          }
+        } catch (err) {
+          // Ignore vibration permission errors
+        }
+        try {
+          if (el && el.hapticProxy) {
+            el.hapticProxy.click();
+          }
+        } catch (err) {
+          // Ignore fallback errors
+        }
+      }
+
+      // Web Audio Engine
+      let audioCtx = null;
+      let pendingPiwPiwOnGesture = false;
+
+      function getAudioContext() {
+        if (!state.soundEnabled) return null;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function synthTone(ctx, { type, freqStart, freqEnd, delay = 0, duration = 0.08, peak = 0.1 }) {
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, t);
+        if (freqEnd && freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, t + duration);
+        }
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(peak, t + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + duration + 0.01);
+      }
+
+      // High note cute anime girl "piw piw!" vocal formant synthesis
+      function synthAnimePiwSyllable(ctx, startOffset, pitchBase, pitchPeak, pitchTail, dur) {
+        const t0 = ctx.currentTime + startOffset;
+
+        if (typeof ctx.createBuffer === 'function' && typeof ctx.createBufferSource === 'function' && typeof ctx.createBiquadFilter === 'function') {
+          const bufLen = Math.max(64, Math.floor((ctx.sampleRate || 44100) * 0.013));
+          const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate || 44100);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buf;
+          const popFilter = ctx.createBiquadFilter();
+          popFilter.type = 'bandpass';
+          popFilter.frequency.setValueAtTime(2200, t0);
+          popFilter.Q.setValueAtTime(2.2, t0);
+          const popGain = ctx.createGain();
+          popGain.gain.setValueAtTime(0.001, t0);
+          popGain.gain.linearRampToValueAtTime(0.09, t0 + 0.0025);
+          popGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.013);
+          noise.connect(popFilter);
+          popFilter.connect(popGain);
+          popGain.connect(ctx.destination);
+          noise.start(t0);
+          noise.stop(t0 + 0.015);
+        }
+
+        const osc = ctx.createOscillator();
+        const oscPure = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        oscPure.type = 'sine';
+
+        osc.frequency.setValueAtTime(pitchBase, t0);
+        osc.frequency.exponentialRampToValueAtTime(pitchPeak, t0 + dur * 0.34);
+        osc.frequency.exponentialRampToValueAtTime(pitchTail, t0 + dur);
+
+        oscPure.frequency.setValueAtTime(pitchBase, t0);
+        oscPure.frequency.exponentialRampToValueAtTime(pitchPeak, t0 + dur * 0.34);
+        oscPure.frequency.exponentialRampToValueAtTime(pitchTail, t0 + dur);
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(7.2, t0);
+        lfoGain.gain.setValueAtTime(14, t0);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        lfoGain.connect(oscPure.frequency);
+
+        const amp = ctx.createGain();
+        amp.gain.setValueAtTime(0.001, t0);
+        amp.gain.linearRampToValueAtTime(0.18, t0 + 0.015);
+        amp.gain.setValueAtTime(0.16, t0 + dur * 0.56);
+        amp.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+        const pureGain = ctx.createGain();
+        pureGain.gain.setValueAtTime(0.52, t0);
+        oscPure.connect(pureGain);
+        pureGain.connect(amp);
+
+        if (typeof ctx.createBiquadFilter === 'function') {
+          const f1 = ctx.createBiquadFilter();
+          f1.type = 'bandpass';
+          f1.frequency.setValueAtTime(520, t0);
+          f1.frequency.exponentialRampToValueAtTime(460, t0 + dur);
+          f1.Q.setValueAtTime(3.6, t0);
+
+          const f2 = ctx.createBiquadFilter();
+          f2.type = 'bandpass';
+          f2.frequency.setValueAtTime(3100, t0);
+          f2.frequency.exponentialRampToValueAtTime(920, t0 + dur * 0.88);
+          f2.Q.setValueAtTime(5.2, t0);
+
+          const f3 = ctx.createBiquadFilter();
+          f3.type = 'bandpass';
+          f3.frequency.setValueAtTime(3900, t0);
+          f3.frequency.exponentialRampToValueAtTime(2750, t0 + dur);
+          f3.Q.setValueAtTime(4.8, t0);
+
+          const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.55, t0);
+          const g2 = ctx.createGain(); g2.gain.setValueAtTime(1.15, t0);
+          const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.45, t0);
+
+          osc.connect(f1); f1.connect(g1); g1.connect(amp);
+          osc.connect(f2); f2.connect(g2); g2.connect(amp);
+          osc.connect(f3); f3.connect(g3); g3.connect(amp);
+        } else {
+          osc.connect(amp);
+        }
+
+        amp.connect(ctx.destination);
+        osc.start(t0); oscPure.start(t0); lfo.start(t0);
+        osc.stop(t0 + dur + 0.02); oscPure.stop(t0 + dur + 0.02); lfo.stop(t0 + dur + 0.02);
+      }
+
+      function schedulePiwPiw(ctx) {
+        synthAnimePiwSyllable(ctx, 0.0, 784, 1175, 880, 0.145);
+        synthAnimePiwSyllable(ctx, 0.175, 932, 1397, 1047, 0.205);
+        synthTone(ctx, { type: 'sine', freqStart: 2093, freqEnd: 2093, delay: 0.32, duration: 0.14, peak: 0.048 });
+        synthTone(ctx, { type: 'sine', freqStart: 2637, freqEnd: 2637, delay: 0.38, duration: 0.18, peak: 0.05 });
+      }
+
+      function playPiwPiwSound() {
+        triggerHaptic([16, 40, 16, 40, 26]);
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') {
+          pendingPiwPiwOnGesture = true;
+          try {
+            const p = ctx.resume();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                if (pendingPiwPiwOnGesture && state.soundEnabled && ctx.state === 'running') {
+                  pendingPiwPiwOnGesture = false;
+                  schedulePiwPiw(ctx);
+                }
+              }).catch(() => {});
+            }
+          } catch (err) {
+            // Wait for user gesture
+          }
+          return;
+        }
+        pendingPiwPiwOnGesture = false;
+        schedulePiwPiw(ctx);
+      }
+
+      function playTierClick(tierNum) {
+        const t = typeof tierNum === 'number' ? tierNum : currentTierNumber;
+        triggerHaptic(HAPTIC_TIER_PATTERNS[t] || [10]);
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        switch (t) {
+          case 0:
+            synthTone(ctx, { type: 'sine', freqStart: 420, freqEnd: 240, duration: 0.045, peak: 0.095 });
+            break;
+          case 1:
+            synthTone(ctx, { type: 'sine', freqStart: 540, freqEnd: 290, duration: 0.045, peak: 0.11 });
+            synthTone(ctx, { type: 'triangle', freqStart: 880, freqEnd: 620, duration: 0.025, peak: 0.04 });
+            break;
+          case 2:
+            synthTone(ctx, { type: 'triangle', freqStart: 587.33, freqEnd: 440, duration: 0.06, peak: 0.11 });
+            synthTone(ctx, { type: 'sine', freqStart: 880, freqEnd: 880, delay: 0.015, duration: 0.055, peak: 0.05 });
+            break;
+          case 3:
+            synthTone(ctx, { type: 'triangle', freqStart: 622.25, freqEnd: 523.25, duration: 0.072, peak: 0.105 });
+            synthTone(ctx, { type: 'sine', freqStart: 932.33, freqEnd: 932.33, delay: 0.018, duration: 0.072, peak: 0.052 });
+            break;
+          case 4:
+            synthTone(ctx, { type: 'triangle', freqStart: 659.25, freqEnd: 659.25, duration: 0.085, peak: 0.10 });
+            synthTone(ctx, { type: 'sine', freqStart: 987.77, freqEnd: 987.77, delay: 0.02, duration: 0.09, peak: 0.055 });
+            break;
+          case 5:
+            synthTone(ctx, { type: 'sine', freqStart: 783.99, freqEnd: 783.99, duration: 0.10, peak: 0.095 });
+            synthTone(ctx, { type: 'sine', freqStart: 1174.66, freqEnd: 1174.66, delay: 0.018, duration: 0.11, peak: 0.055 });
+            break;
+          case 6:
+            synthTone(ctx, { type: 'sine', freqStart: 880, freqEnd: 896, duration: 0.11, peak: 0.09 });
+            synthTone(ctx, { type: 'triangle', freqStart: 1318.5, freqEnd: 1318.5, delay: 0.016, duration: 0.12, peak: 0.05 });
+            break;
+          case 7:
+            synthTone(ctx, { type: 'sine', freqStart: 932.33, freqEnd: 944, duration: 0.12, peak: 0.085 });
+            synthTone(ctx, { type: 'triangle', freqStart: 1396.91, freqEnd: 1396.91, delay: 0.018, duration: 0.13, peak: 0.05 });
+            break;
+          case 8:
+            synthTone(ctx, { type: 'sine', freqStart: 987.77, freqEnd: 987.77, duration: 0.13, peak: 0.08 });
+            synthTone(ctx, { type: 'sine', freqStart: 993.5, freqEnd: 993.5, duration: 0.13, peak: 0.05 });
+            synthTone(ctx, { type: 'triangle', freqStart: 1479.98, freqEnd: 1479.98, delay: 0.02, duration: 0.14, peak: 0.045 });
+            break;
+          case 9:
+            synthTone(ctx, { type: 'sine', freqStart: 1046.5, freqEnd: 1046.5, duration: 0.14, peak: 0.08 });
+            synthTone(ctx, { type: 'sine', freqStart: 1318.5, freqEnd: 1318.5, delay: 0.022, duration: 0.14, peak: 0.06 });
+            synthTone(ctx, { type: 'triangle', freqStart: 1567.98, freqEnd: 1567.98, delay: 0.042, duration: 0.16, peak: 0.05 });
+            break;
+          case 10:
+            synthTone(ctx, { type: 'sine', freqStart: 1174.66, freqEnd: 1174.66, duration: 0.15, peak: 0.08 });
+            synthTone(ctx, { type: 'sine', freqStart: 1479.98, freqEnd: 1479.98, delay: 0.02, duration: 0.16, peak: 0.055 });
+            synthTone(ctx, { type: 'triangle', freqStart: 1760.0, freqEnd: 1760.0, delay: 0.045, duration: 0.18, peak: 0.048 });
+            break;
+          case 11:
+            synthTone(ctx, { type: 'sine', freqStart: 261.63, freqEnd: 246.94, duration: 0.18, peak: 0.09 });
+            synthTone(ctx, { type: 'sine', freqStart: 1318.51, freqEnd: 1318.51, delay: 0.02, duration: 0.18, peak: 0.055 });
+            synthTone(ctx, { type: 'sine', freqStart: 1567.98, freqEnd: 1567.98, delay: 0.05, duration: 0.20, peak: 0.05 });
+            synthTone(ctx, { type: 'triangle', freqStart: 2093.0, freqEnd: 2093.0, delay: 0.085, duration: 0.16, peak: 0.035 });
+            break;
+          case 12:
+          default:
+            synthTone(ctx, { type: 'sine', freqStart: 196.0, freqEnd: 185.0, duration: 0.22, peak: 0.095 });
+            synthTone(ctx, { type: 'sine', freqStart: 1567.98, freqEnd: 1567.98, delay: 0.018, duration: 0.20, peak: 0.055 });
+            synthTone(ctx, { type: 'sine', freqStart: 1975.53, freqEnd: 1975.53, delay: 0.048, duration: 0.22, peak: 0.05 });
+            synthTone(ctx, { type: 'triangle', freqStart: 2637.02, freqEnd: 2637.02, delay: 0.085, duration: 0.22, peak: 0.042 });
+            break;
+        }
+      }
+
+      function playFlameChime() {
+        triggerHaptic([14, 28, 18, 28, 24]);
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const base = currentTierNumber >= 9 ? [659.25, 783.99, 1046.5] : (currentTierNumber >= 6 ? [587.33, 739.99, 880] : [523.25, 659.25, 783.99]);
+        base.forEach((freq, idx) => {
+          synthTone(ctx, { type: 'triangle', freqStart: freq, freqEnd: freq, delay: idx * 0.055, duration: 0.22, peak: 0.085 });
+        });
+      }
+
+      function playReassureChime() {
+        triggerHaptic([16, 45, 20]);
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        [349.23, 440.0, 523.25].forEach((freq, idx) => {
+          synthTone(ctx, { type: 'sine', freqStart: freq, freqEnd: freq, delay: idx * 0.085, duration: 0.38, peak: 0.085 });
+        });
+      }
+
+      function playNewYearChime() {
+        triggerHaptic([18, 35, 18, 35, 28, 45, 24]);
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, idx) => {
+          synthTone(ctx, { type: idx >= 3 ? 'sine' : 'triangle', freqStart: freq, freqEnd: freq, delay: idx * 0.07, duration: 0.34, peak: 0.085 });
+        });
+      }
+
+      // Date helpers
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function formatDateKey(y, m1, d) { return `${y}-${pad2(m1)}-${pad2(d)}`; }
+      function getTodayKey() {
+        const now = new Date();
+        return formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      }
+      function isValidDateKey(str) {
+        if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+        const [y, m, d] = str.split('-').map(Number);
+        if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+        const dt = new Date(y, m - 1, d);
+        return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+      }
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return { year: y, month: m, day: d };
+      }
+      function toDayNum(key) {
+        const { year, month, day } = parseDateKey(key);
+        return Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+      }
+      function fromDayNum(num) {
+        const dt = new Date(num * 86400000);
+        return formatDateKey(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+      }
+      function dateKeyFromMs(ms) {
+        const dt = new Date(ms);
+        return formatDateKey(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+      }
+      function localMidnightMs(dateKey) {
+        const { year, month, day } = parseDateKey(dateKey);
+        return new Date(year, month - 1, day, 0, 0, 0, 0).getTime();
+      }
+      function formatShortDate(key) {
+        const { year, month, day } = parseDateKey(key);
+        return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+      function formatFullDate(key) {
+        const { year, month, day } = parseDateKey(key);
+        return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      }
+      function formatMonthYear(year, month0) {
+        return new Date(year, month0, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      }
+
+      // Storage Layer
+      let storageAvailable = false;
+
+      function checkLocalStorage() {
+        try {
+          const testKey = '__streak_test__';
+          window.localStorage.setItem(testKey, '1');
+          window.localStorage.removeItem(testKey);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function sanitizeState(raw, todayKey) {
+        const cleanEntries = {};
+        if (raw && typeof raw === 'object' && raw.entries && typeof raw.entries === 'object') {
+          for (const [k, v] of Object.entries(raw.entries)) {
+            if (isValidDateKey(k) && k <= todayKey) {
+              const note = v && typeof v.note === 'string' ? v.note.slice(0, 240) : '';
+              const isSlip = v && typeof v.slip === 'boolean' ? v.slip : true;
+              if (isSlip || note) {
+                cleanEntries[k] = {
+                  slip: isSlip,
+                  loggedAt: v && typeof v.loggedAt === 'string' ? v.loggedAt : new Date().toISOString(),
+                  note
+                };
+              }
+            }
+          }
+        }
+        let startDate = raw && isValidDateKey(raw.trackingStartDate) ? raw.trackingStartDate : todayKey;
+        if (startDate > todayKey) startDate = todayKey;
+        const theme = raw && (raw.theme === 'system' || raw.theme === 'light' || raw.theme === 'dark') ? raw.theme : 'system';
+        const celebrated = Array.isArray(raw && raw.celebratedMilestones)
+          ? raw.celebratedMilestones.filter((n) => typeof n === 'number' && n > 0)
+          : [];
+        const celebratedNewYears = Array.isArray(raw && raw.celebratedNewYears)
+          ? raw.celebratedNewYears.filter((n) => typeof n === 'number' && n >= 2000 && n <= 2100)
+          : [];
+        const lastSeenYear = raw && typeof raw.lastSeenYear === 'number' && raw.lastSeenYear >= 2000
+          ? raw.lastSeenYear
+          : null;
+        const userName = raw && typeof raw.userName === 'string'
+          ? raw.userName.trim().slice(0, 32)
+          : '';
+        let timerStartedAt = null;
+        if (raw && typeof raw.timerStartedAt === 'string') {
+          const parsedMs = Date.parse(raw.timerStartedAt);
+          if (Number.isFinite(parsedMs) && parsedMs <= Date.now() + 60000) {
+            timerStartedAt = new Date(Math.min(parsedMs, Date.now())).toISOString();
+          }
+        }
+        const hasSlipToday = Boolean(cleanEntries[todayKey] && cleanEntries[todayKey].slip);
+        const restartedFromSlip = hasSlipToday || Boolean(raw && raw.restartedFromSlip);
+        const lastMessageText = raw && typeof raw.lastMessageText === 'string' ? raw.lastMessageText.slice(0, 200) : '';
+        return {
+          version: 6,
+          userName,
+          timerStartedAt,
+          restartedFromSlip,
+          lastMessageText,
+          trackingStartDate: startDate,
+          entries: cleanEntries,
+          soundEnabled: raw && typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : false,
+          theme,
+          celebratedMilestones: celebrated,
+          celebratedNewYears,
+          lastSeenYear
+        };
+      }
+
+      function loadState(todayKey) {
+        storageAvailable = checkLocalStorage();
+        if (storageAvailable) {
+          try {
+            const primary = window.localStorage.getItem(STORAGE_KEY);
+            const saved = primary || window.localStorage.getItem(LEGACY_KEY);
+            if (saved) {
+              const parsed = sanitizeState(JSON.parse(saved), todayKey);
+              if (!primary || JSON.stringify(parsed) !== primary) {
+                saveState(parsed);
+              }
+              return parsed;
+            }
+          } catch (err) {
+            // Fall through to default state
+          }
+        }
+        const initial = sanitizeState(null, todayKey);
+        saveState(initial);
+        return initial;
+      }
+
+      function saveState(nextState) {
+        if (!storageAvailable) return;
+        try {
+          const serialized = JSON.stringify(nextState);
+          if (window.localStorage.getItem(STORAGE_KEY) !== serialized) {
+            window.localStorage.setItem(STORAGE_KEY, serialized);
+          }
+        } catch (err) {
+          storageAvailable = false;
+        }
+      }
+
+      // Streak Engine
+      function computeMetrics(appState, todayKey) {
+        const todayNum = toDayNum(todayKey);
+        const slipKeys = Object.keys(appState.entries)
+          .filter((k) => isValidDateKey(k) && k <= todayKey && appState.entries[k].slip)
+          .sort();
+
+        const startKey = slipKeys.length > 0 && slipKeys[0] < appState.trackingStartDate
+          ? slipKeys[0]
+          : appState.trackingStartDate;
+        const effectiveStartNum = Math.min(toDayNum(startKey), todayNum);
+        const effectiveStartKey = fromDayNum(effectiveStartNum);
+
+        const sortedSlipNums = slipKeys
+          .map(toDayNum)
+          .filter((n) => n >= effectiveStartNum && n <= todayNum);
+
+        let prevEnd = effectiveStartNum - 1;
+        let bestStreak = 0;
+
+        for (const s of sortedSlipNums) {
+          const span = s - prevEnd - 1;
+          if (span > bestStreak) bestStreak = span;
+          prevEnd = s;
+        }
+
+        const currentStreak = Math.max(0, todayNum - prevEnd);
+        if (currentStreak > bestStreak) bestStreak = currentStreak;
+
+        const totalDays = Math.max(1, todayNum - effectiveStartNum + 1);
+        const slipCount = sortedSlipNums.length;
+        const cleanDays = Math.max(0, totalDays - slipCount);
+        const lastSlipKey = slipKeys.length > 0 ? slipKeys[slipKeys.length - 1] : null;
+        const daysSinceLast = lastSlipKey ? todayNum - toDayNum(lastSlipKey) : null;
+
+        function getStreakDayForDate(dateKey) {
+          const n = toDayNum(dateKey);
+          if (n < effectiveStartNum || n > todayNum) return 0;
+          if (appState.entries[dateKey] && appState.entries[dateKey].slip) return 0;
+          let lo = 0;
+          let hi = sortedSlipNums.length - 1;
+          let prevSlip = null;
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            if (sortedSlipNums[mid] < n) {
+              prevSlip = sortedSlipNums[mid];
+              lo = mid + 1;
+            } else {
+              hi = mid - 1;
+            }
+          }
+          return prevSlip !== null ? (n - prevSlip) : (n - effectiveStartNum + 1);
+        }
+
+        return {
+          todayKey,
+          todayNum,
+          effectiveStartKey,
+          effectiveStartNum,
+          currentStreak,
+          bestStreak,
+          cleanDays,
+          slipCount,
+          lastSlipKey,
+          daysSinceLast,
+          getStreakDayForDate
+        };
+      }
+
+      // Helper to build smooth SMIL liquid flame path morphing animation (matches uploaded video)
+      function makeFlameAnim(paths, durSec) {
+        if (prefersReducedMotion()) return '';
+        const vals = `${paths[0]};${paths[1]};${paths[2]};${paths[0]}`;
+        return `<animate attributeName="d" dur="${durSec || '1.75'}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.38;0.72;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1" values="${vals}"/>`;
+      }
+
+      // Animated Flaming Number Streak Logo (Video-style fluid flame morph behind steady number, 12 color tiers)
+      function heroStreakLogoSvg(tierObj, streakCount, heightPx, idPrefix, onColorBg) {
+        const num = Math.max(0, Number(streakCount) || 0);
+        const text = String(num);
+        const digits = text.length;
+        const h = heightPx || 116;
+        const p = idPrefix || 'hero';
+
+        let vbW, cx, fontSize, strokeW, textY, letterSpacing;
+        let outerK, innerTopK, innerSideK;
+
+        if (digits === 1) {
+          vbW = 100; cx = 50; fontSize = 54; strokeW = 11.5; textY = 96; letterSpacing = 0;
+          outerK = [
+            'M48 12C56 18 63 26 68 37C75 47 78 56 76 66C73 80 64 89 50 90C35 89 25 79 24 65C23 53 26 45 31 39C33 36 35 33 38 30C42 23 45 17 48 12Z',
+            'M57 8C64 17 69 27 72 37C76 48 79 56 77 66C74 80 64 89 50 90C35 89 24 79 23 64C22 48 29 33 38 26C41 24 44 29 45 35C48 22 52 14 57 8Z',
+            'M52 11C59 19 68 29 73 39C78 49 80 57 78 67C74 80 64 89 50 90C35 89 25 79 24 64C23 50 28 39 34 33C37 30 40 31 42 34C45 24 49 16 52 11Z'
+          ];
+          innerTopK = [
+            'M52 33C56 41 59 49 56 57C53 63 46 62 45 55C44 48 47 40 52 33Z',
+            'M56 28C59 37 60 46 56 55C53 61 46 61 45 54C45 46 50 36 56 28Z',
+            'M50 35C55 43 58 50 55 58C52 63 45 62 44 55C43 48 46 41 50 35Z'
+          ];
+          innerSideK = [
+            'M64 52C69 59 70 68 66 76C63 79 59 78 59 72C59 65 62 58 64 52Z',
+            'M67 49C72 57 73 68 68 77C65 80 61 78 61 72C61 64 64 56 67 49Z',
+            'M65 54C70 61 71 69 67 77C64 80 60 78 60 73C60 66 63 60 65 54Z'
+          ];
+        } else if (digits === 2) {
+          vbW = 132; cx = 66; fontSize = 50; strokeW = 11; textY = 95; letterSpacing = -1.5;
+          outerK = [
+            'M63 12C74 18 89 27 99 38C109 48 114 57 112 67C108 81 92 90 66 90C40 90 23 80 21 66C19 53 25 43 34 36C38 33 42 32 45 30C51 22 57 16 63 12Z',
+            'M75 8C85 18 96 28 103 39C111 49 115 58 113 67C109 81 93 90 66 90C39 90 22 80 20 65C18 48 29 33 43 25C47 23 51 29 53 36C58 22 66 13 75 8Z',
+            'M68 11C79 19 94 29 103 40C112 50 116 58 113 68C109 81 93 90 66 90C39 90 23 80 21 65C19 50 27 38 38 31C42 29 46 31 49 34C54 24 61 15 68 11Z'
+          ];
+          innerTopK = [
+            'M68 33C72 41 75 49 72 57C69 63 62 62 61 55C60 48 63 40 68 33Z',
+            'M72 28C75 37 76 46 72 55C69 61 62 61 61 54C61 46 66 36 72 28Z',
+            'M66 35C71 43 74 50 71 58C68 63 61 62 60 55C59 48 62 41 66 35Z'
+          ];
+          innerSideK = [
+            'M97 52C102 59 103 68 99 76C96 79 92 78 92 72C92 65 95 58 97 52Z',
+            'M100 49C105 57 106 68 101 77C98 80 94 78 94 72C94 64 97 56 100 49Z',
+            'M98 54C103 61 104 69 100 77C97 80 93 78 93 73C93 66 96 60 98 54Z'
+          ];
+        } else if (digits === 3) {
+          vbW = 160; cx = 80; fontSize = 44; strokeW = 10; textY = 94; letterSpacing = -1.5;
+          outerK = [
+            'M76 12C90 18 110 27 123 39C135 49 141 58 139 67C134 81 114 90 80 90C46 90 25 80 22 66C19 53 27 42 40 35C45 32 50 32 54 30C61 22 68 16 76 12Z',
+            'M90 8C103 18 118 28 128 40C138 50 142 58 140 67C135 81 115 90 80 90C45 90 24 80 21 65C18 48 32 32 50 24C55 22 60 29 63 36C69 22 79 13 90 8Z',
+            'M82 11C96 19 116 29 128 41C139 51 143 59 140 68C135 81 115 90 80 90C45 90 25 80 22 65C19 50 30 37 45 30C50 28 55 31 58 34C65 24 73 15 82 11Z'
+          ];
+          innerTopK = [
+            'M82 33C86 41 89 49 86 57C83 63 76 62 75 55C74 48 77 40 82 33Z',
+            'M86 28C89 37 90 46 86 55C83 61 76 61 75 54C75 46 80 36 86 28Z',
+            'M80 35C85 43 88 50 85 58C82 63 75 62 74 55C73 48 76 41 80 35Z'
+          ];
+          innerSideK = [
+            'M124 52C129 59 130 68 126 76C123 79 119 78 119 72C119 65 122 58 124 52Z',
+            'M127 49C132 57 133 68 128 77C125 80 121 78 121 72C121 64 124 56 127 49Z',
+            'M125 54C130 61 131 69 127 77C124 80 120 78 120 73C120 66 123 60 125 54Z'
+          ];
+        } else {
+          vbW = 184; cx = 92; fontSize = 38; strokeW = 9; textY = 92; letterSpacing = -1;
+          outerK = [
+            'M88 12C104 18 128 27 143 39C157 49 164 58 161 67C156 81 132 90 92 90C52 90 28 80 24 66C21 53 31 42 46 35C52 32 58 32 63 30C71 22 79 16 88 12Z',
+            'M104 8C119 18 137 28 149 40C160 50 165 58 162 67C157 81 133 90 92 90C51 90 27 80 23 65C20 48 36 32 57 24C63 22 69 29 72 36C79 22 91 13 104 8Z',
+            'M95 11C111 19 135 29 149 41C161 51 166 59 162 68C157 81 133 90 92 90C51 90 28 80 24 65C21 50 34 37 52 30C58 28 64 31 67 34C75 24 84 15 95 11Z'
+          ];
+          innerTopK = [
+            'M94 33C98 41 101 49 98 57C95 63 88 62 87 55C86 48 89 40 94 33Z',
+            'M98 28C101 37 102 46 98 55C95 61 88 61 87 54C87 46 92 36 98 28Z',
+            'M92 35C97 43 100 50 97 58C94 63 87 62 86 55C85 48 88 41 92 35Z'
+          ];
+          innerSideK = [
+            'M145 52C150 59 151 68 147 76C144 79 140 78 140 72C140 65 143 58 145 52Z',
+            'M148 49C153 57 154 68 149 77C146 80 142 78 142 72C142 64 145 56 148 49Z',
+            'M146 54C151 61 152 69 148 77C145 80 141 78 141 73C141 66 144 60 146 54Z'
+          ];
+        }
+
+        const vbH = 116;
+        const w = Math.round((vbW / vbH) * h);
+        const textAttrs = `x="${cx}" y="${textY}" text-anchor="middle" font-size="${fontSize}"${letterSpacing ? ` letter-spacing="${letterSpacing}"` : ''} class="streak-num-text"`;
+
+        if (!tierObj || num === 0) {
+          const isDark = getResolvedTheme() === 'dark';
+          const dimFlame = onColorBg ? 'rgba(255, 255, 255, 0.22)' : (isDark ? '#3f4356' : '#e5e7eb');
+          const dimOutline = onColorBg ? '#282A36' : (isDark ? '#5d6278' : '#a1a1aa');
+          const dimFill = onColorBg ? '#f8fafc' : (isDark ? '#cfd3e0' : '#ffffff');
+          return `<svg width="${w}" height="${h}" viewBox="0 0 ${vbW} ${vbH}" fill="none" aria-hidden="true">
+            <path d="${outerK[0]}" fill="${dimFlame}"/>
+            <text ${textAttrs} fill="none" stroke="${dimOutline}" stroke-width="${strokeW}" stroke-linejoin="round" stroke-linecap="round">${text}</text>
+            <text ${textAttrs} fill="${dimFill}">${text}</text>
+          </svg>`;
+        }
+
+        const pal = getPopupPalette(tierObj);
+        const cosmicRim = tierObj.eclipse ? '#fde047' : '#cbd5e1';
+        const numFill = tierObj.cosmic ? tierObj.core : (tierObj.tier >= 6 ? '#ffffff' : '#fff9e6');
+
+        // When rendered on the vibrant streak-colored popup background, brighten the flame & darken the number outline for crisp pop
+        const gradTop = onColorBg && !tierObj.cosmic ? tierObj.midTop : tierObj.outerTop;
+        const gradMid = onColorBg && !tierObj.cosmic ? tierObj.outerTop : tierObj.outerMid;
+        const gradBot = onColorBg && !tierObj.cosmic ? tierObj.outerMid : tierObj.outerBot;
+        const innerColor = onColorBg && !tierObj.cosmic ? '#ffffff' : tierObj.midTop;
+
+        const defs = `
+          <defs>
+            <linearGradient id="${p}Outer" x1="${cx}" y1="8" x2="${cx}" y2="92" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${gradTop}"/>
+              <stop offset="52%" stop-color="${gradMid}"/>
+              <stop offset="100%" stop-color="${gradBot}"/>
+            </linearGradient>
+          </defs>
+        `;
+
+        const outerAnim = makeFlameAnim(outerK, '1.75');
+        const innerTopAnim = makeFlameAnim(innerTopK, '1.75');
+        const innerSideAnim = makeFlameAnim(innerSideK, '1.75');
+
+        const cosmicStars = tierObj.cosmic ? `
+          <path class="star-twinkle" d="M${cx + 4} 28L${cx + 5.8} 33.2L${cx + 11} 35L${cx + 5.8} 36.8L${cx + 4} 42L${cx + 2.2} 36.8L${cx - 3} 35L${cx + 2.2} 33.2L${cx + 4} 28Z" fill="${tierObj.eclipse ? '#fde047' : '#ffffff'}"/>
+          <path class="star-twinkle star-delay-1" d="M${cx - 12} 41L${cx - 10.8} 44.2L${cx - 7.6} 45.4L${cx - 10.8} 46.6L${cx - 12} 49.8L${cx - 13.2} 46.6L${cx - 16.4} 45.4L${cx - 13.2} 44.2L${cx - 12} 41Z" fill="${tierObj.eclipse ? '#c4b5fd' : '#fef08a'}"/>
+        ` : '';
+
+        const innerFlames = tierObj.cosmic
+          ? cosmicStars
+          : `
+            <path d="${innerTopK[0]}" fill="${innerColor}" opacity="0.92">${innerTopAnim}</path>
+            <path d="${innerSideK[0]}" fill="${innerColor}" opacity="0.88">${innerSideAnim}</path>
+          `;
+
+        const outlineStroke = onColorBg && !tierObj.cosmic ? pal.dark : `url(#${p}Outer)`;
+        const numberLayers = tierObj.cosmic
+          ? `
+            <text ${textAttrs} fill="none" stroke="${cosmicRim}" stroke-width="${strokeW + 3}" stroke-linejoin="round" stroke-linecap="round">${text}</text>
+            <text ${textAttrs} fill="none" stroke="url(#${p}Outer)" stroke-width="${strokeW}" stroke-linejoin="round" stroke-linecap="round">${text}</text>
+            <text ${textAttrs} fill="${numFill}">${text}</text>
+          `
+          : `
+            <text ${textAttrs} fill="none" stroke="${outlineStroke}" stroke-width="${strokeW}" stroke-linejoin="round" stroke-linecap="round">${text}</text>
+            <text ${textAttrs} fill="${numFill}">${text}</text>
+          `;
+
+        const flameStrokeAttr = tierObj.cosmic
+          ? ` stroke="${cosmicRim}" stroke-width="2.2" stroke-linejoin="round"`
+          : '';
+
+        return `<svg width="${w}" height="${h}" viewBox="0 0 ${vbW} ${vbH}" fill="none" aria-hidden="true">
+          ${defs}
+          <path d="${outerK[0]}" fill="url(#${p}Outer)"${flameStrokeAttr}>${outerAnim}</path>
+          ${innerFlames}
+          ${numberLayers}
+        </svg>`;
+      }
+
+      // Unified pure-fire icon (video-style liquid flame animation, colored per achievement tier)
+      function pureFlameSvg(tierObj, size, animated) {
+        const t = tierObj || MILESTONES[0];
+        const s = size || 20;
+        const w = Math.round((64 / 76) * s);
+        const outerP = [
+          'M30 6C37 12 44 21 48 31C53 41 55 50 52 59C48 67 41 71 32 71C22 71 14 66 11 57C9 47 12 37 17 30C19 27 21 24 23 21C26 15 28 10 30 6Z',
+          'M37 3C43 12 48 22 50 32C54 42 55 51 52 59C48 67 41 71 32 71C22 71 13 66 11 56C9 44 15 30 22 22C25 20 27 25 28 31C30 19 33 10 37 3Z',
+          'M33 5C39 13 46 23 50 33C54 43 56 51 53 60C49 67 41 71 32 71C22 71 14 66 11 56C9 45 14 34 19 27C22 24 24 26 26 29C28 19 31 11 33 5Z'
+        ];
+        const innerP = [
+          'M32 29C38 37 42 46 41 55C40 62 36 66 32 66C27 66 23 61 23 54C23 45 27 36 32 29Z',
+          'M35 25C40 35 43 45 41 55C40 62 36 66 32 66C27 66 23 61 23 54C24 44 29 33 35 25Z',
+          'M31 31C37 39 42 47 41 56C40 62 36 66 32 66C27 66 23 61 23 55C23 46 26 38 31 31Z'
+        ];
+        const oAnim = animated ? makeFlameAnim(outerP, '1.75') : '';
+        const iAnim = animated ? makeFlameAnim(innerP, '1.75') : '';
+        const cosmicRim = t.eclipse ? '#fde047' : '#cbd5e1';
+        const strokeAttr = t.cosmic ? ` stroke="${cosmicRim}" stroke-width="3.2" stroke-linejoin="round"` : '';
+        const innerFill = t.cosmic ? (t.eclipse ? '#fde047' : '#ffffff') : t.midTop;
+
+        return `<svg width="${w}" height="${s}" viewBox="0 0 64 76" fill="none" aria-hidden="true">
+          <path d="${outerP[0]}" fill="${t.outerMid}"${strokeAttr}>${oAnim}</path>
+          <path d="${innerP[0]}" fill="${innerFill}">${iAnim}</path>
+        </svg>`;
+      }
+
+      // Clean white animated pure-fire icon for inside the popup's streak-colored icon badge
+      function pureFlameWhiteSvg(size) {
+        const s = size || 24;
+        const w = Math.round((64 / 76) * s);
+        const outerP = [
+          'M30 6C37 12 44 21 48 31C53 41 55 50 52 59C48 67 41 71 32 71C22 71 14 66 11 57C9 47 12 37 17 30C19 27 21 24 23 21C26 15 28 10 30 6Z',
+          'M37 3C43 12 48 22 50 32C54 42 55 51 52 59C48 67 41 71 32 71C22 71 13 66 11 56C9 44 15 30 22 22C25 20 27 25 28 31C30 19 33 10 37 3Z',
+          'M33 5C39 13 46 23 50 33C54 43 56 51 53 60C49 67 41 71 32 71C22 71 14 66 11 56C9 45 14 34 19 27C22 24 24 26 26 29C28 19 31 11 33 5Z'
+        ];
+        return `<svg width="${w}" height="${s}" viewBox="0 0 64 76" fill="none" aria-hidden="true">
+          <path d="${outerP[0]}" fill="#ffffff">${makeFlameAnim(outerP, '1.75')}</path>
+        </svg>`;
+      }
+
+      // Calendar mini fire icon (same unified clean fire silhouette, colored per day's achievement tier)
+      function miniFlameSvg(tierObj, delaySec) {
+        const t = tierObj || MILESTONES[0];
+        const cosmicRim = t.eclipse ? '#fde047' : '#cbd5e1';
+        const strokeAttr = t.cosmic ? ` stroke="${cosmicRim}" stroke-width="3.6" stroke-linejoin="round"` : '';
+        const innerFill = t.cosmic ? (t.eclipse ? '#fde047' : '#ffffff') : t.midTop;
+        return `<svg class="mini-flame" style="animation-delay:${delaySec}s" width="14" height="16" viewBox="0 0 64 76" fill="none" aria-hidden="true">
+          <path d="M37 3C43 12 48 22 50 32C54 42 55 51 52 59C48 67 41 71 32 71C22 71 13 66 11 56C9 44 15 30 22 22C25 20 27 25 28 31C30 19 33 10 37 3Z" fill="${t.outerMid}"${strokeAttr}/>
+          <path d="M35 25C40 35 43 45 41 55C40 62 36 66 32 66C27 66 23 61 23 54C24 44 29 33 35 25Z" fill="${innerFill}"/>
+        </svg>`;
+      }
+
+      // App State
+      let currentTodayKey = getTodayKey();
+      let state = loadState(currentTodayKey);
+      // Always start muted on page load until the user clicks the sound button.
+      state.soundEnabled = false;
+      const nowParts = parseDateKey(currentTodayKey);
+      let viewYear = nowParts.year;
+      let viewMonth0 = nowParts.month - 1;
+      let activeModalDateKey = null;
+      let pendingResetConfirm = false;
+      let undoSnapshot = null;
+      let reassureUndoSnapshot = null;
+      let toastTimer = null;
+      let recentlyChangedKey = null;
+      let reassuranceIdx = 0;
+      let currentTierNumber = 0;
+      let isInitialBoot = true;
+      let pendingAchieveAfterNewYear = null;
+      let latestMetrics = null;
+      let sessionMessageBucket = null;
+      let sessionMessageTemplate = null;
+
+      const el = {
+        btnMilestones: document.getElementById('btn-milestones'),
+        trophyIcon: document.getElementById('trophy-icon'),
+        btnSound: document.getElementById('btn-sound'),
+        btnTheme: document.getElementById('btn-theme'),
+        btnSettings: document.getElementById('btn-settings'),
+        heroFlameWrap: document.getElementById('hero-flame-wrap'),
+        heroTimer: document.getElementById('hero-timer'),
+        heroMessage: document.getElementById('hero-message'),
+        statCurrentStreak: document.getElementById('stat-current-streak'),
+        statBestStreak: document.getElementById('stat-best-streak'),
+        statCleanDays: document.getElementById('stat-clean-days'),
+        statSlips: document.getElementById('stat-slips'),
+        btnPrevMonth: document.getElementById('btn-prev-month'),
+        btnNextMonth: document.getElementById('btn-next-month'),
+        calendarMonthLabel: document.getElementById('calendar-month-label'),
+        calendarGrid: document.getElementById('calendar-grid'),
+        storageDot: document.getElementById('storage-dot'),
+        storageStatusText: document.getElementById('storage-status-text'),
+        milestonesModal: document.getElementById('milestones-modal'),
+        msPopupPanel: document.getElementById('ms-popup-panel'),
+        btnCloseMilestones: document.getElementById('btn-close-milestones'),
+        btnMsContinue: document.getElementById('btn-ms-continue'),
+        msBarFlame: document.getElementById('ms-bar-flame'),
+        msBarHeadline: document.getElementById('ms-bar-headline'),
+        msWeekGrid: document.getElementById('ms-week-grid'),
+        msNextIcon: document.getElementById('ms-next-icon'),
+        msNextTitle: document.getElementById('ms-next-title'),
+        msNextTag: document.getElementById('ms-next-tag'),
+        msNextFill: document.getElementById('ms-next-fill'),
+        msNextNote: document.getElementById('ms-next-note'),
+        msAchIcon: document.getElementById('ms-ach-icon'),
+        msAchTag: document.getElementById('ms-ach-tag'),
+        msAchFill: document.getElementById('ms-ach-fill'),
+        msAchNote: document.getElementById('ms-ach-note'),
+        msUnlockedSection: document.getElementById('ms-unlocked-section'),
+        msUnlockedRow: document.getElementById('ms-unlocked-row'),
+        achieveModal: document.getElementById('achieve-modal'),
+        achievePopupPanel: document.getElementById('achieve-popup-panel'),
+        btnCloseAchieve: document.getElementById('btn-close-achieve'),
+        achieveEmblem: document.getElementById('achieve-emblem'),
+        achieveBigNum: document.getElementById('achieve-big-num'),
+        achieveStreakLabel: document.getElementById('achieve-streak-label'),
+        achieveCardIcon: document.getElementById('achieve-card-icon'),
+        achieveCongrats: document.getElementById('achieve-congrats'),
+        achieveUnlockNote: document.getElementById('achieve-unlock-note'),
+        btnAchieveContinue: document.getElementById('btn-achieve-continue'),
+        newYearModal: document.getElementById('newyear-modal'),
+        newYearYear: document.getElementById('newyear-year'),
+        newYearTitle: document.getElementById('newyear-title'),
+        newYearBody: document.getElementById('newyear-body'),
+        btnNewYearOk: document.getElementById('btn-newyear-ok'),
+        dayModal: document.getElementById('day-modal'),
+        dayModalTitle: document.getElementById('day-modal-title'),
+        dayModalStatus: document.getElementById('day-modal-status'),
+        dayNoteInput: document.getElementById('day-note-input'),
+        dayModalActions: document.getElementById('day-modal-actions'),
+        btnCloseDayModal: document.getElementById('btn-close-day-modal'),
+        reassureModal: document.getElementById('reassure-modal'),
+        reassureTitle: document.getElementById('reassure-title'),
+        reassureBody: document.getElementById('reassure-body'),
+        btnReassureOk: document.getElementById('btn-reassure-ok'),
+        btnReassureUndo: document.getElementById('btn-reassure-undo'),
+        settingsModal: document.getElementById('settings-modal'),
+        btnCloseSettings: document.getElementById('btn-close-settings'),
+        settingsNameInput: document.getElementById('settings-name-input'),
+        btnSaveName: document.getElementById('btn-save-name'),
+        themeOptSystem: document.getElementById('theme-opt-system'),
+        themeOptLight: document.getElementById('theme-opt-light'),
+        themeOptDark: document.getElementById('theme-opt-dark'),
+        inputStartDate: document.getElementById('input-start-date'),
+        btnSaveStartDate: document.getElementById('btn-save-start-date'),
+        btnExportJson: document.getElementById('btn-export-json'),
+        btnImportJson: document.getElementById('btn-import-json'),
+        inputImportFile: document.getElementById('input-import-file'),
+        btnResetAll: document.getElementById('btn-reset-all'),
+        nameModal: document.getElementById('name-modal'),
+        nameModalIcon: document.getElementById('name-modal-icon'),
+        nameModalForm: document.getElementById('name-modal-form'),
+        inputUserName: document.getElementById('input-user-name'),
+        btnStartClock: document.getElementById('btn-start-clock'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message'),
+        toastUndo: document.getElementById('toast-undo'),
+        hapticProxy: document.getElementById('haptic-proxy')
+      };
+
+      function cloneState(s) { return JSON.parse(JSON.stringify(s)); }
+
+      function showToast(message, snapshotForUndo) {
+        if (toastTimer) clearTimeout(toastTimer);
+        el.toastMessage.textContent = message;
+        if (snapshotForUndo) {
+          undoSnapshot = snapshotForUndo;
+          el.toastUndo.classList.remove('hidden');
+        } else {
+          undoSnapshot = null;
+          el.toastUndo.classList.add('hidden');
+        }
+        el.toast.classList.add('is-open');
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('is-open');
+          undoSnapshot = null;
+        }, 5000);
+      }
+
+      function showReassurance(kind, snapshot) {
+        const pool = kind === 'note' ? NOTE_REASSURANCES : SLIP_REASSURANCES;
+        const msg = pool[reassuranceIdx % pool.length];
+        reassuranceIdx += 1;
+        el.reassureTitle.textContent = msg.title;
+        el.reassureBody.textContent = msg.body;
+        reassureUndoSnapshot = snapshot || null;
+        el.btnReassureUndo.classList.toggle('hidden', !reassureUndoSnapshot);
+        el.reassureModal.classList.add('is-open');
+        playReassureChime();
+      }
+
+      function closeReassurance() {
+        reassureUndoSnapshot = null;
+        el.reassureModal.classList.remove('is-open');
+      }
+
+      // Achievement Unlocked Celebration Popup (Dynamic Streak-Colored UI + Anime Girl Piwpiw Sound)
+      function showAchievementPopup(msObj, streakCount) {
+        const shownNum = streakCount || msObj.days;
+        applyPopupPalette(el.achievePopupPanel, msObj);
+        el.achieveEmblem.innerHTML = heroStreakLogoSvg(msObj, shownNum, 126, 'ach', true);
+        el.achieveBigNum.textContent = String(shownNum);
+        el.achieveStreakLabel.textContent = 'Day Streak!';
+        el.achieveStreakLabel.setAttribute('aria-label', `${shownNum} Day Streak!`);
+        el.achieveCardIcon.innerHTML = pureFlameWhiteSvg(24);
+        el.achieveCongrats.textContent = msObj.congrats;
+        el.achieveUnlockNote.textContent = `${msObj.name} unlocked · New streak color & sound active`;
+        el.achieveModal.classList.add('is-open');
+        playPiwPiwSound();
+      }
+
+      function closeAchievementPopup() {
+        el.achieveModal.classList.remove('is-open');
+      }
+
+      // Yearly New Year Progress Popup (Every January 1st / Start of New Year)
+      function showNewYearPopup(year) {
+        el.newYearYear.textContent = String(year);
+        el.newYearTitle.textContent = `Happy New Year ${year}!`;
+        el.newYearBody.textContent = `A whole new year is here. Leave past setbacks behind, carry your strength forward, and let us make good progress together one clean day at a time!`;
+        el.newYearModal.classList.add('is-open');
+        playNewYearChime();
+      }
+
+      function closeNewYearPopup() {
+        el.newYearModal.classList.remove('is-open');
+        if (pendingAchieveAfterNewYear) {
+          const next = pendingAchieveAfterNewYear;
+          pendingAchieveAfterNewYear = null;
+          showAchievementPopup(next.ms, next.streakCount);
+        }
+      }
+
+      function checkNewYearPopup(todayKey) {
+        const parts = parseDateKey(todayKey);
+        const year = parts.year;
+        const isJanFirst = parts.month === 1 && parts.day === 1;
+        const enteredNewYear = state.lastSeenYear !== null && year > state.lastSeenYear;
+        const alreadyShown = state.celebratedNewYears.includes(year);
+
+        let stateChanged = false;
+        if (state.lastSeenYear !== year) {
+          state.lastSeenYear = year;
+          stateChanged = true;
+        }
+
+        if ((isJanFirst || enteredNewYear) && !alreadyShown) {
+          state.celebratedNewYears = [...state.celebratedNewYears, year];
+          saveState(state);
+          showNewYearPopup(year);
+          return true;
+        }
+        if (stateChanged) saveState(state);
+        return false;
+      }
+
+      function checkAndCelebrateAchievements(m, allowPopup, deferForNewYear) {
+        const pruned = state.celebratedMilestones.filter((d) => d <= m.currentStreak);
+        const reached = MILESTONES.filter((ms) => m.currentStreak >= ms.days);
+        const newlyReached = reached.filter((ms) => !pruned.includes(ms.days));
+
+        if (newlyReached.length > 0) {
+          const updated = Array.from(new Set([...pruned, ...newlyReached.map((ms) => ms.days)]));
+          state.celebratedMilestones = updated;
+          saveState(state);
+          if (allowPopup) {
+            const topMs = newlyReached[newlyReached.length - 1];
+            if (deferForNewYear) {
+              pendingAchieveAfterNewYear = { ms: topMs, streakCount: m.currentStreak };
+            } else {
+              showAchievementPopup(topMs, m.currentStreak);
+            }
+          }
+        } else if (pruned.length !== state.celebratedMilestones.length) {
+          state.celebratedMilestones = pruned;
+          saveState(state);
+        }
+      }
+
+      // Background Music Playlist (keep music-1.mp3 and music-2.mp3 next to Tracker.html)
+      const MUSIC_TRACKS = ['music-1.mp3', 'music-2.mp3'];
+      let bgMusicIndex = 0;
+      let bgMusic = null;
+      let bgMusicErrorCount = 0;
+
+      function syncMutedAfterPlaybackError(msg) {
+        state.soundEnabled = false;
+        if (bgMusic) bgMusic.pause();
+        renderSoundIcon();
+        if (msg) showToast(msg);
+      }
+
+      function handleBgMusicError() {
+        if (!state.soundEnabled) return;
+        bgMusicErrorCount += 1;
+        if (bgMusicErrorCount >= MUSIC_TRACKS.length) {
+          syncMutedAfterPlaybackError('Audio files not found next to Tracker.html');
+          return;
+        }
+        bgMusicIndex = (bgMusicIndex + 1) % MUSIC_TRACKS.length;
+        bgMusic.src = MUSIC_TRACKS[bgMusicIndex];
+        playBgMusicElement();
+      }
+
+      function playBgMusicElement() {
+        if (!bgMusic || !state.soundEnabled) return;
+        const p = bgMusic.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            if (!state.soundEnabled) return;
+            if (err && err.name === 'AbortError') return;
+            if (err && err.name === 'NotAllowedError') {
+              syncMutedAfterPlaybackError('Tap the sound button to play music');
+              return;
+            }
+            if (bgMusic.error) return;
+            syncMutedAfterPlaybackError('Could not play music — keep music-1.mp3 and music-2.mp3 next to Tracker.html');
+          });
+        }
+      }
+
+      function getBgMusic() {
+        if (!bgMusic) {
+          bgMusic = new Audio(MUSIC_TRACKS[bgMusicIndex]);
+          bgMusic.preload = 'none';
+          bgMusic.loop = MUSIC_TRACKS.length === 1;
+          bgMusic.volume = 0.6;
+          bgMusic.addEventListener('ended', () => {
+            bgMusicIndex = (bgMusicIndex + 1) % MUSIC_TRACKS.length;
+            bgMusic.src = MUSIC_TRACKS[bgMusicIndex];
+            if (state.soundEnabled) playBgMusicElement();
+          });
+          bgMusic.addEventListener('error', handleBgMusicError);
+          bgMusic.addEventListener('playing', () => {
+            bgMusicErrorCount = 0;
+          });
+        }
+        return bgMusic;
+      }
+
+      function startBgMusic() {
+        const audio = getBgMusic();
+        bgMusicErrorCount = 0;
+        audio.muted = false;
+        if (audio.error) {
+          audio.src = MUSIC_TRACKS[bgMusicIndex];
+        }
+        playBgMusicElement();
+      }
+
+      function stopBgMusic() {
+        if (bgMusic) {
+          bgMusic.pause();
+        }
+      }
+
+      function renderSoundIcon() {
+        el.btnSound.setAttribute('aria-pressed', String(state.soundEnabled));
+        if (state.soundEnabled) {
+          el.btnSound.title = 'Mute music & sounds (looping)';
+          el.btnSound.setAttribute('aria-label', 'Mute music and sounds');
+          el.btnSound.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+        } else {
+          el.btnSound.title = 'Play music & sounds (muted)';
+          el.btnSound.setAttribute('aria-label', 'Play music and sounds');
+          el.btnSound.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
+        }
+      }
+
+      function applyTheme() {
+        const resolved = getResolvedTheme();
+        document.documentElement.setAttribute('data-theme', resolved);
+
+        if (state.theme === 'system') {
+          el.btnTheme.title = 'Theme: Following system (tap to switch)';
+          el.btnTheme.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+        } else if (state.theme === 'light') {
+          el.btnTheme.title = 'Theme: Light (tap to switch)';
+          el.btnTheme.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+        } else {
+          el.btnTheme.title = 'Theme: Dark (tap to switch)';
+          el.btnTheme.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+        }
+
+        el.themeOptSystem.classList.toggle('is-active', state.theme === 'system');
+        el.themeOptLight.classList.toggle('is-active', state.theme === 'light');
+        el.themeOptDark.classList.toggle('is-active', state.theme === 'dark');
+      }
+
+      function getTimerOriginMs(appState, m) {
+        const nowMs = Date.now();
+        const savedMs = appState.timerStartedAt ? Date.parse(appState.timerStartedAt) : NaN;
+        const hasValidSaved = Number.isFinite(savedMs) && savedMs <= nowMs;
+
+        if (m.lastSlipKey === m.todayKey) {
+          if (hasValidSaved && dateKeyFromMs(savedMs) === m.todayKey) return savedMs;
+          const entry = appState.entries[m.todayKey];
+          const loggedMs = entry && entry.loggedAt ? Date.parse(entry.loggedAt) : NaN;
+          if (Number.isFinite(loggedMs) && loggedMs <= nowMs && dateKeyFromMs(loggedMs) === m.todayKey) return loggedMs;
+          return nowMs;
+        }
+
+        if (m.lastSlipKey && m.lastSlipKey < m.todayKey) {
+          const slipDayNum = toDayNum(m.lastSlipKey);
+          if (hasValidSaved) {
+            const savedDayNum = toDayNum(dateKeyFromMs(savedMs));
+            if (savedDayNum === slipDayNum || savedDayNum === slipDayNum + 1) return savedMs;
+          }
+          return localMidnightMs(fromDayNum(slipDayNum + 1));
+        }
+
+        if (hasValidSaved && dateKeyFromMs(savedMs) === m.effectiveStartKey) {
+          return savedMs;
+        }
+        return localMidnightMs(m.effectiveStartKey);
+      }
+
+      function formatTimerDisplay(elapsedMs) {
+        const totalSec = Math.max(0, Math.floor(elapsedMs / 1000));
+        if (totalSec < 86400) {
+          const hh = pad2(Math.floor(totalSec / 3600));
+          const mm = pad2(Math.floor((totalSec % 3600) / 60));
+          const ss = pad2(totalSec % 60);
+          return { text: `${hh}:${mm}:${ss}`, units: 'HRS · MIN · SEC' };
+        }
+        const dd = pad2(Math.floor(totalSec / 86400));
+        const hh = pad2(Math.floor((totalSec % 86400) / 3600));
+        const mm = pad2(Math.floor((totalSec % 3600) / 60));
+        return { text: `${dd}:${hh}:${mm}`, units: 'DAYS · HRS · MIN' };
+      }
+
+      function getMessageBucket(elapsedMs, isRestarted) {
+        const hours = elapsedMs / 3600000;
+        if (isRestarted && hours < 24) return 'restart';
+        if (hours < 24) return 'under24h';
+        if (hours < 72) return 'd1to3';
+        const days = hours / 24;
+        if (days < 7) return 'd3to7';
+        if (days < 30) return 'w1to1m';
+        if (days < 90) return 'm1to3m';
+        return 'm3to1y';
+      }
+
+      function resolvePersonalizedMessage(elapsedMs, isRestarted, persist) {
+        const shouldPersist = persist !== false;
+        const bucket = getMessageBucket(elapsedMs, isRestarted);
+        if (bucket !== sessionMessageBucket || !sessionMessageTemplate) {
+          const pool = PERSONALIZED_MESSAGES[bucket] || PERSONALIZED_MESSAGES.under24h;
+          if (!shouldPersist && state.lastMessageText && pool.includes(state.lastMessageText)) {
+            sessionMessageTemplate = state.lastMessageText;
+          } else {
+            const candidates = pool.length > 1
+              ? pool.filter((tpl) => tpl !== state.lastMessageText)
+              : pool;
+            const pickFrom = candidates.length > 0 ? candidates : pool;
+            sessionMessageTemplate = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+          }
+          sessionMessageBucket = bucket;
+          if (shouldPersist && state.lastMessageText !== sessionMessageTemplate) {
+            state.lastMessageText = sessionMessageTemplate;
+            saveState(state);
+          }
+        }
+        const displayName = state.userName || 'friend';
+        return sessionMessageTemplate.replace(/\{name\}/g, displayName);
+      }
+
+      function updateTimerDisplay(options) {
+        if (!latestMetrics) return;
+        const fromStorage = Boolean(options && options.fromStorage);
+        const originMs = getTimerOriginMs(state, latestMetrics);
+        const elapsedMs = Math.max(0, Date.now() - originMs);
+        const hasSlipToday = latestMetrics.lastSlipKey === latestMetrics.todayKey;
+        if (state.restartedFromSlip && !hasSlipToday && elapsedMs >= 86400000) {
+          state.restartedFromSlip = false;
+          if (!fromStorage) saveState(state);
+        }
+        const isRestarted = Boolean(state.restartedFromSlip || hasSlipToday);
+        const formatted = formatTimerDisplay(elapsedMs);
+        if (el.heroTimer.textContent !== formatted.text) {
+          el.heroTimer.textContent = formatted.text;
+        }
+        if (state.userName) {
+          const msg = resolvePersonalizedMessage(elapsedMs, isRestarted, !fromStorage);
+          if (el.heroMessage.textContent !== msg) {
+            el.heroMessage.textContent = msg;
+          }
+        } else {
+          el.heroMessage.textContent = '';
+        }
+      }
+
+      function openNameModalIfNeeded() {
+        if (state.userName) {
+          el.nameModal.classList.remove('is-open');
+          return false;
+        }
+        el.nameModalIcon.innerHTML = pureFlameSvg(MILESTONES[1], 36, true);
+        el.inputUserName.value = '';
+        el.nameModal.classList.add('is-open');
+        setTimeout(() => {
+          try { el.inputUserName.focus(); } catch (err) { /* ignore */ }
+        }, 60);
+        return true;
+      }
+
+      function render(options) {
+        const opts = options || {};
+        const fromStorage = Boolean(opts.fromStorage);
+        applyTheme();
+        renderSoundIcon();
+        const m = computeMetrics(state, currentTodayKey);
+        latestMetrics = m;
+        const activeTier = getTierForDays(m.currentStreak);
+        currentTierNumber = activeTier ? activeTier.tier : 0;
+
+        // Trophy icon color follows current fire streak color
+        const trophyColor = getTrophyStrokeColor(activeTier);
+        if (el.trophyIcon) {
+          el.trophyIcon.setAttribute('stroke', trophyColor);
+          el.trophyIcon.style.filter = activeTier && activeTier.cosmic
+            ? `drop-shadow(0 0 4px ${activeTier.glow})`
+            : 'none';
+        }
+
+        // Centered small flaming streak number above main timer
+        el.heroFlameWrap.innerHTML = heroStreakLogoSvg(activeTier, m.currentStreak, 52, 'hero', false);
+        el.heroFlameWrap.setAttribute('aria-label', `${m.currentStreak} day streak — tap to hear sound`);
+        el.statCurrentStreak.textContent = String(m.currentStreak);
+        updateTimerDisplay({ fromStorage });
+
+        el.statBestStreak.textContent = String(m.bestStreak);
+        el.statCleanDays.textContent = String(m.cleanDays);
+        el.statSlips.textContent = String(m.slipCount);
+
+        if (storageAvailable) {
+          el.storageDot.className = 'status-dot';
+          el.storageStatusText.textContent = 'Saved locally in this browser';
+        } else {
+          el.storageDot.className = 'status-dot is-warn';
+          el.storageStatusText.textContent = 'Storage unavailable. Use Export JSON in Settings';
+        }
+
+        el.calendarMonthLabel.textContent = formatMonthYear(viewYear, viewMonth0);
+        renderCalendarGrid(m);
+
+        if (el.milestonesModal.classList.contains('is-open')) {
+          renderMilestonesBarModal(m);
+        }
+
+        const waitingForName = openNameModalIfNeeded();
+        if (!waitingForName && !fromStorage) {
+          const showedNewYear = !opts.suppressCelebrate ? checkNewYearPopup(currentTodayKey) : false;
+          const allowCelebrate = !opts.suppressCelebrate && (!isInitialBoot || m.currentStreak >= 3);
+          checkAndCelebrateAchievements(m, allowCelebrate, showedNewYear);
+        }
+        isInitialBoot = false;
+      }
+
+      function renderCalendarGrid(m) {
+        const firstDayOfWeek = new Date(viewYear, viewMonth0, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth0 + 1, 0).getDate();
+        const frag = document.createDocumentFragment();
+
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'day-cell is-empty';
+          empty.setAttribute('aria-hidden', 'true');
+          frag.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const key = formatDateKey(viewYear, viewMonth0 + 1, day);
+          const dayNum = toDayNum(key);
+          const isToday = key === m.todayKey;
+          const isFuture = dayNum > m.todayNum;
+          const entry = state.entries[key];
+          const isSlip = Boolean(entry && entry.slip);
+          const hasNote = Boolean(entry && entry.note);
+          const isCleanStreak = !isFuture && !isSlip && dayNum >= m.effectiveStartNum;
+          const streakDay = isCleanStreak ? m.getStreakDayForDate(key) : 0;
+          const dayTier = isCleanStreak ? getTierForDays(streakDay) : null;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.date = key;
+
+          const classList = ['day-cell'];
+          if (isFuture) {
+            classList.push('is-future');
+            btn.disabled = true;
+          } else if (isSlip) {
+            classList.push('is-slip');
+          } else if (isCleanStreak && dayTier) {
+            classList.push('is-clean');
+          } else {
+            classList.push('is-pre');
+          }
+          if (isToday) classList.push('is-today');
+          if (recentlyChangedKey === key) classList.push('cell-pop');
+          btn.className = classList.join(' ');
+
+          if (isFuture) {
+            btn.setAttribute('aria-label', `${formatFullDate(key)}, upcoming day`);
+          } else if (isSlip) {
+            btn.setAttribute('aria-label', `${formatFullDate(key)}, tracked slip. Click to edit.`);
+            btn.title = `${formatShortDate(key)} · Slip${hasNote ? ': ' + entry.note : ''}`;
+          } else if (isCleanStreak && dayTier) {
+            btn.setAttribute('aria-label', `${formatFullDate(key)}, clean day, Day ${streakDay}. Click to log or add note.`);
+            btn.title = `${formatShortDate(key)} · Day ${streakDay}${hasNote ? ' · ' + entry.note : ''}`;
+          } else {
+            btn.setAttribute('aria-label', `${formatFullDate(key)}. Click to mark last watched date.`);
+            btn.title = `${formatShortDate(key)} · Click to mark`;
+          }
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'day-num';
+          numSpan.textContent = String(day);
+          btn.appendChild(numSpan);
+
+          if (isCleanStreak && dayTier) {
+            const flameWrap = document.createElement('div');
+            flameWrap.className = 'day-flame';
+            const delay = -((day % 7) * 0.27).toFixed(2);
+            flameWrap.innerHTML = miniFlameSvg(dayTier, delay);
+            btn.appendChild(flameWrap);
+          }
+
+          if (hasNote) {
+            const dot = document.createElement('span');
+            dot.className = 'note-dot';
+            btn.appendChild(dot);
+          }
+
+          frag.appendChild(btn);
+        }
+
+        el.calendarGrid.innerHTML = '';
+        el.calendarGrid.appendChild(frag);
+        recentlyChangedKey = null;
+      }
+
+      // Streak Achievement Popup Menu (Dynamic Streak-Colored Card + 7-Day Week + Fire-Only Achievements)
+      function renderMilestonesBarModal(m) {
+        const activeTier = getTierForDays(m.currentStreak);
+        applyPopupPalette(el.msPopupPanel, activeTier);
+
+        el.msBarFlame.innerHTML = heroStreakLogoSvg(activeTier, m.currentStreak, 126, 'bar', true);
+        el.msBarHeadline.textContent = 'Day Streak!';
+        el.msBarHeadline.setAttribute('aria-label', `${m.currentStreak} Day Streak!`);
+
+        // Monday-first 7-day week tracker (Mo..Su)
+        const todayParts = parseDateKey(m.todayKey);
+        const jsDow = new Date(todayParts.year, todayParts.month - 1, todayParts.day).getDay();
+        const monOffset = (jsDow + 6) % 7;
+        const dayLabels = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+        const checkSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7.5"/></svg>`;
+
+        const weekFrag = document.createDocumentFragment();
+        for (let i = 0; i < 7; i++) {
+          const cellNum = m.todayNum - monOffset + i;
+          const cellKey = fromDayNum(cellNum);
+          const isToday = cellNum === m.todayNum;
+          const isFuture = cellNum > m.todayNum;
+          const entry = state.entries[cellKey];
+          const isSlip = Boolean(entry && entry.slip);
+          const isClean = !isFuture && !isSlip && cellNum >= m.effectiveStartNum;
+
+          const col = document.createElement('div');
+          col.className = 'sp-day-col';
+
+          if (isToday && isClean) {
+            const pill = document.createElement('span');
+            pill.className = 'sp-day-pill';
+            pill.textContent = '+1 Day';
+            col.appendChild(pill);
+          }
+
+          const box = document.createElement('div');
+          box.className = `sp-day-box${isClean ? ' is-done' : ''}${isToday ? ' is-today' : ''}`;
+          if (isClean) box.innerHTML = checkSvg;
+          col.appendChild(box);
+
+          const lbl = document.createElement('span');
+          lbl.className = `sp-day-lbl${isToday ? ' is-today' : ''}`;
+          lbl.textContent = dayLabels[i];
+          col.appendChild(lbl);
+
+          weekFrag.appendChild(col);
+        }
+        el.msWeekGrid.innerHTML = '';
+        el.msWeekGrid.appendChild(weekFrag);
+
+        // Row 1: Next milestone progress (pure white fire icon badge)
+        el.msNextIcon.innerHTML = pureFlameWhiteSvg(24);
+        const nextMs = MILESTONES.find((ms) => m.currentStreak < ms.days);
+        if (nextMs) {
+          const titleTxt = nextMs.days === 1
+            ? '1 Day streak'
+            : (nextMs.days === 365 ? '1 Year streak' : (nextMs.days === 730 ? '2 Year streak' : `${nextMs.days} Day streak`));
+          const remaining = nextMs.days - m.currentStreak;
+          const pct = Math.min(100, Math.round((m.currentStreak / nextMs.days) * 100));
+          el.msNextTitle.textContent = titleTxt;
+          el.msNextTag.textContent = nextMs.name;
+          el.msNextFill.style.width = `${pct}%`;
+          el.msNextNote.innerHTML = `<strong>${remaining}</strong> ${remaining === 1 ? 'day' : 'days'} to go`;
+        } else {
+          el.msNextTitle.textContent = '2 Year streak';
+          el.msNextTag.textContent = 'Maxed';
+          el.msNextFill.style.width = '100%';
+          el.msNextNote.innerHTML = '<strong>All 12</strong> unlocked!';
+        }
+
+        // Row 2: Unlocked fire achievements (pure fire only, no unique icons)
+        el.msAchIcon.innerHTML = pureFlameWhiteSvg(24);
+        const unlocked = MILESTONES.filter((ms) => m.bestStreak >= ms.days);
+        const totalMs = MILESTONES.length;
+        const leftMs = totalMs - unlocked.length;
+        el.msAchTag.textContent = `${unlocked.length} / ${totalMs}`;
+        el.msAchFill.style.width = `${Math.round((unlocked.length / totalMs) * 100)}%`;
+        el.msAchNote.innerHTML = leftMs > 0
+          ? `<strong>${leftMs}</strong> ${leftMs === 1 ? 'flame' : 'flames'} to go`
+          : '<strong>All</strong> collected!';
+
+        if (unlocked.length > 0) {
+          el.msUnlockedSection.classList.remove('hidden');
+          const frag = document.createDocumentFragment();
+          for (const ms of unlocked) {
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.dataset.sound = 'custom';
+            pill.className = 'sp-fire-pill';
+            pill.title = `${ms.name} (${ms.short})`;
+            pill.innerHTML = `${pureFlameSvg(ms, 18, true)}<span>${ms.short}</span>`;
+            pill.addEventListener('click', () => {
+              closeMilestonesModal();
+              showAchievementPopup(ms, ms.days);
+            });
+            frag.appendChild(pill);
+          }
+          el.msUnlockedRow.innerHTML = '';
+          el.msUnlockedRow.appendChild(frag);
+        } else {
+          el.msUnlockedSection.classList.add('hidden');
+          el.msUnlockedRow.innerHTML = '';
+        }
+      }
+
+      function openMilestonesModal() {
+        renderMilestonesBarModal(computeMetrics(state, currentTodayKey));
+        el.milestonesModal.classList.add('is-open');
+      }
+
+      function closeMilestonesModal() {
+        el.milestonesModal.classList.remove('is-open');
+      }
+
+      // Day Modal
+      function openDayModal(dateKey) {
+        activeModalDateKey = dateKey;
+        const m = computeMetrics(state, currentTodayKey);
+        const entry = state.entries[dateKey];
+        const isSlip = Boolean(entry && entry.slip);
+        const dayNum = toDayNum(dateKey);
+        const isBeforeStart = !isSlip && dayNum < m.effectiveStartNum;
+        const streakDay = !isSlip && !isBeforeStart ? m.getStreakDayForDate(dateKey) : 0;
+
+        el.dayModalTitle.textContent = formatFullDate(dateKey);
+        el.dayNoteInput.value = entry ? entry.note : '';
+
+        if (isSlip) {
+          el.dayModalStatus.textContent = 'Tracked slip on this day';
+        } else if (isBeforeStart) {
+          el.dayModalStatus.textContent = 'Before tracking started';
+        } else {
+          el.dayModalStatus.textContent = `Clean day · Day ${streakDay} fire streak`;
+        }
+
+        el.dayModalActions.innerHTML = '';
+
+        if (isSlip) {
+          const btnSaveNote = document.createElement('button');
+          btnSaveNote.type = 'button';
+          btnSaveNote.dataset.sound = 'custom';
+          btnSaveNote.className = 'tactile-btn is-primary is-full';
+          btnSaveNote.textContent = 'Save Note';
+          btnSaveNote.addEventListener('click', () => {
+            const snapshot = cloneState(state);
+            const noteVal = el.dayNoteInput.value.trim().slice(0, 240);
+            state.entries[dateKey].note = noteVal;
+            saveState(state);
+            closeDayModal();
+            render({ suppressCelebrate: true });
+            if (noteVal) showReassurance('note', snapshot);
+            else { playTierClick(); showToast('Note cleared', snapshot); }
+          });
+
+          const btnRemove = document.createElement('button');
+          btnRemove.type = 'button';
+          btnRemove.dataset.sound = 'custom';
+          btnRemove.className = 'tactile-btn is-full';
+          btnRemove.textContent = 'Remove Slip (Restore Fire)';
+          btnRemove.addEventListener('click', () => {
+            const snapshot = cloneState(state);
+            delete state.entries[dateKey];
+            if (dateKey === currentTodayKey) {
+              state.restartedFromSlip = false;
+              sessionMessageBucket = null;
+              sessionMessageTemplate = null;
+            }
+            recentlyChangedKey = dateKey;
+            saveState(state);
+            closeDayModal();
+            render();
+            if (!el.achieveModal.classList.contains('is-open')) {
+              playFlameChime();
+            }
+            showToast(`Streak restored for ${formatShortDate(dateKey)}`, snapshot);
+          });
+
+          el.dayModalActions.appendChild(btnSaveNote);
+          el.dayModalActions.appendChild(btnRemove);
+        } else {
+          const btnLogSlip = document.createElement('button');
+          btnLogSlip.type = 'button';
+          btnLogSlip.dataset.sound = 'custom';
+          btnLogSlip.className = 'tactile-btn is-danger is-full';
+          btnLogSlip.textContent = 'Track Slip on This Day';
+          btnLogSlip.addEventListener('click', () => {
+            const snapshot = cloneState(state);
+            const nowIso = new Date().toISOString();
+            state.entries[dateKey] = {
+              slip: true,
+              loggedAt: nowIso,
+              note: el.dayNoteInput.value.trim().slice(0, 240)
+            };
+            if (dateKey === currentTodayKey) {
+              state.timerStartedAt = nowIso;
+              state.restartedFromSlip = true;
+              sessionMessageBucket = null;
+              sessionMessageTemplate = null;
+            }
+            recentlyChangedKey = dateKey;
+            saveState(state);
+            closeDayModal();
+            render({ suppressCelebrate: true });
+            showReassurance('slip', snapshot);
+          });
+          el.dayModalActions.appendChild(btnLogSlip);
+
+          const btnSaveNoteOnly = document.createElement('button');
+          btnSaveNoteOnly.type = 'button';
+          btnSaveNoteOnly.dataset.sound = 'custom';
+          btnSaveNoteOnly.className = 'tactile-btn is-full';
+          btnSaveNoteOnly.textContent = 'Save Note Only (Keep Streak)';
+          btnSaveNoteOnly.addEventListener('click', () => {
+            const noteVal = el.dayNoteInput.value.trim().slice(0, 240);
+            if (!noteVal) {
+              if (state.entries[dateKey] && !state.entries[dateKey].slip) {
+                const snapshot = cloneState(state);
+                delete state.entries[dateKey];
+                saveState(state);
+                closeDayModal();
+                render({ suppressCelebrate: true });
+                playTierClick();
+                showToast('Note removed', snapshot);
+              } else {
+                playTierClick();
+                el.dayNoteInput.focus();
+              }
+              return;
+            }
+            const snapshot = cloneState(state);
+            state.entries[dateKey] = {
+              slip: false,
+              loggedAt: new Date().toISOString(),
+              note: noteVal
+            };
+            saveState(state);
+            closeDayModal();
+            render({ suppressCelebrate: true });
+            showReassurance('note', snapshot);
+          });
+          el.dayModalActions.appendChild(btnSaveNoteOnly);
+
+          if (isBeforeStart) {
+            const btnStartHere = document.createElement('button');
+            btnStartHere.type = 'button';
+            btnStartHere.dataset.sound = 'custom';
+            btnStartHere.className = 'link-subtle';
+            btnStartHere.textContent = 'Start tracking clean streak from this date';
+            btnStartHere.addEventListener('click', () => {
+              const snapshot = cloneState(state);
+              state.trackingStartDate = dateKey;
+              if (dateKey < currentTodayKey && !(state.entries[currentTodayKey] && state.entries[currentTodayKey].slip)) {
+                state.restartedFromSlip = false;
+              }
+              saveState(state);
+              closeDayModal();
+              render();
+              if (!el.achieveModal.classList.contains('is-open')) {
+                playFlameChime();
+              }
+              showToast(`Tracking start moved to ${formatShortDate(dateKey)}`, snapshot);
+            });
+            el.dayModalActions.appendChild(btnStartHere);
+          }
+        }
+
+        el.dayModal.classList.add('is-open');
+      }
+
+      function closeDayModal() {
+        activeModalDateKey = null;
+        el.dayModal.classList.remove('is-open');
+      }
+
+      function openSettingsModal() {
+        pendingResetConfirm = false;
+        el.btnResetAll.textContent = 'Reset All Data';
+        el.settingsNameInput.value = state.userName || '';
+        el.inputStartDate.max = currentTodayKey;
+        el.inputStartDate.value = state.trackingStartDate;
+        applyTheme();
+        el.settingsModal.classList.add('is-open');
+      }
+
+      function closeSettingsModal() {
+        pendingResetConfirm = false;
+        el.settingsModal.classList.remove('is-open');
+      }
+
+      function exportBackup() {
+        const payload = JSON.stringify({ exportedAt: new Date().toISOString(), ...state }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `streak-calendar-backup-${currentTodayKey}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup exported');
+      }
+
+      function setThemePreference(mode) {
+        if (mode !== 'system' && mode !== 'light' && mode !== 'dark') return;
+        state.theme = mode;
+        saveState(state);
+        render({ suppressCelebrate: true });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('[data-haptic-proxy]')) return;
+        if (pendingPiwPiwOnGesture && el.achieveModal.classList.contains('is-open')) {
+          playPiwPiwSound();
+          return;
+        }
+        const btn = e.target.closest('button');
+        if (!btn || btn.disabled) return;
+        if (btn.dataset.sound === 'custom') return;
+        if (btn.id === 'btn-sound') return;
+        playTierClick();
+      });
+
+      el.btnSound.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        renderSoundIcon();
+        if (state.soundEnabled) {
+          startBgMusic();
+          triggerHaptic([8]);
+        } else {
+          stopBgMusic();
+          triggerHaptic([8]);
+        }
+      });
+
+      el.btnTheme.addEventListener('click', () => {
+        const order = ['system', 'light', 'dark'];
+        const nextMode = order[(order.indexOf(state.theme) + 1) % order.length];
+        setThemePreference(nextMode);
+        const labels = { system: 'Theme set to System', light: 'Theme set to Light', dark: 'Theme set to Dark' };
+        showToast(labels[nextMode]);
+      });
+
+      [el.themeOptSystem, el.themeOptLight, el.themeOptDark].forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setThemePreference(btn.dataset.themeChoice);
+        });
+      });
+
+      if (window.matchMedia) {
+        try {
+          const mq = window.matchMedia('(prefers-color-scheme: dark)');
+          if (typeof mq.addEventListener === 'function') {
+            mq.addEventListener('change', () => {
+              if (state.theme === 'system') render({ suppressCelebrate: true });
+            });
+          }
+        } catch (err) {
+          // ignore
+        }
+      }
+
+      el.btnMilestones.addEventListener('click', openMilestonesModal);
+      el.btnCloseMilestones.addEventListener('click', closeMilestonesModal);
+      el.btnMsContinue.addEventListener('click', closeMilestonesModal);
+      el.btnCloseAchieve.addEventListener('click', closeAchievementPopup);
+      el.btnAchieveContinue.addEventListener('click', closeAchievementPopup);
+      el.btnNewYearOk.addEventListener('click', closeNewYearPopup);
+
+      el.achieveEmblem.addEventListener('click', () => {
+        el.achieveEmblem.classList.remove('cell-pop');
+        void el.achieveEmblem.offsetWidth;
+        el.achieveEmblem.classList.add('cell-pop');
+        playPiwPiwSound();
+      });
+
+      el.heroFlameWrap.addEventListener('click', () => {
+        el.heroFlameWrap.classList.remove('cell-pop');
+        void el.heroFlameWrap.offsetWidth;
+        el.heroFlameWrap.classList.add('cell-pop');
+      });
+
+      el.nameModalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cleaned = el.inputUserName.value.trim().slice(0, 32);
+        if (!cleaned) {
+          el.inputUserName.focus();
+          return;
+        }
+        state.userName = cleaned;
+        if (!state.timerStartedAt) {
+          state.timerStartedAt = new Date().toISOString();
+        }
+        sessionMessageBucket = null;
+        sessionMessageTemplate = null;
+        saveState(state);
+        el.nameModal.classList.remove('is-open');
+        playFlameChime();
+        render();
+      });
+
+      el.btnSaveName.addEventListener('click', () => {
+        const cleaned = el.settingsNameInput.value.trim().slice(0, 32);
+        if (!cleaned) {
+          playTierClick();
+          showToast('Please enter a name');
+          el.settingsNameInput.focus();
+          return;
+        }
+        state.userName = cleaned;
+        saveState(state);
+        updateTimerDisplay();
+        playTierClick();
+        showToast(`Saved name as ${cleaned}`);
+      });
+
+      el.calendarGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-date]');
+        if (!btn || btn.disabled) return;
+        openDayModal(btn.dataset.date);
+      });
+
+      el.btnPrevMonth.addEventListener('click', () => {
+        viewMonth0 -= 1;
+        if (viewMonth0 < 0) { viewMonth0 = 11; viewYear -= 1; }
+        render({ suppressCelebrate: true });
+      });
+
+      el.btnNextMonth.addEventListener('click', () => {
+        viewMonth0 += 1;
+        if (viewMonth0 > 11) { viewMonth0 = 0; viewYear += 1; }
+        render({ suppressCelebrate: true });
+      });
+
+      el.calendarMonthLabel.addEventListener('click', () => {
+        const p = parseDateKey(currentTodayKey);
+        viewYear = p.year;
+        viewMonth0 = p.month - 1;
+        render({ suppressCelebrate: true });
+      });
+
+      el.btnSettings.addEventListener('click', openSettingsModal);
+      el.btnCloseSettings.addEventListener('click', closeSettingsModal);
+      el.btnCloseDayModal.addEventListener('click', closeDayModal);
+      el.btnReassureOk.addEventListener('click', closeReassurance);
+
+      el.btnReassureUndo.addEventListener('click', () => {
+        if (!reassureUndoSnapshot) return;
+        state = reassureUndoSnapshot;
+        sessionMessageBucket = null;
+        sessionMessageTemplate = null;
+        saveState(state);
+        closeReassurance();
+        render({ suppressCelebrate: true });
+        playFlameChime();
+        showToast('Change undone');
+      });
+
+      el.dayModal.addEventListener('click', (e) => { if (e.target === el.dayModal) { playTierClick(); closeDayModal(); } });
+      el.settingsModal.addEventListener('click', (e) => { if (e.target === el.settingsModal) { playTierClick(); closeSettingsModal(); } });
+      el.milestonesModal.addEventListener('click', (e) => { if (e.target === el.milestonesModal) { playTierClick(); closeMilestonesModal(); } });
+      el.reassureModal.addEventListener('click', (e) => { if (e.target === el.reassureModal) { playTierClick(); closeReassurance(); } });
+      el.achieveModal.addEventListener('click', (e) => { if (e.target === el.achieveModal) { playTierClick(); closeAchievementPopup(); } });
+      el.newYearModal.addEventListener('click', (e) => { if (e.target === el.newYearModal) { playTierClick(); closeNewYearPopup(); } });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (el.nameModal.classList.contains('is-open')) return;
+          if (el.newYearModal.classList.contains('is-open')) closeNewYearPopup();
+          else if (el.achieveModal.classList.contains('is-open')) closeAchievementPopup();
+          else if (el.reassureModal.classList.contains('is-open')) closeReassurance();
+          else if (activeModalDateKey) closeDayModal();
+          else if (el.milestonesModal.classList.contains('is-open')) closeMilestonesModal();
+          else if (el.settingsModal.classList.contains('is-open')) closeSettingsModal();
+        }
+      });
+
+      el.btnSaveStartDate.addEventListener('click', () => {
+        const val = el.inputStartDate.value;
+        if (!isValidDateKey(val) || val > currentTodayKey) {
+          playTierClick();
+          showToast('Pick today or an earlier date');
+          return;
+        }
+        const snapshot = cloneState(state);
+        state.trackingStartDate = val;
+        const hasSlipToday = Boolean(state.entries[currentTodayKey] && state.entries[currentTodayKey].slip);
+        if (!hasSlipToday) {
+          state.restartedFromSlip = false;
+        }
+        if (val === currentTodayKey && !hasSlipToday) {
+          state.timerStartedAt = new Date().toISOString();
+        }
+        saveState(state);
+        closeSettingsModal();
+        render();
+        if (!el.achieveModal.classList.contains('is-open')) {
+          playTierClick();
+        }
+        showToast('Start date updated', snapshot);
+      });
+
+      el.btnExportJson.addEventListener('click', exportBackup);
+      el.btnImportJson.addEventListener('click', () => {
+        el.inputImportFile.value = '';
+        el.inputImportFile.click();
+      });
+
+      el.inputImportFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const snapshot = cloneState(state);
+            const wasSoundEnabled = state.soundEnabled;
+            state = sanitizeState(parsed, currentTodayKey);
+            state.soundEnabled = wasSoundEnabled;
+            sessionMessageBucket = null;
+            sessionMessageTemplate = null;
+            saveState(state);
+            closeSettingsModal();
+            render({ suppressCelebrate: true });
+            playFlameChime();
+            showToast('Backup restored', snapshot);
+          } catch (err) {
+            showToast('Invalid JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      el.btnResetAll.addEventListener('click', () => {
+        if (!pendingResetConfirm) {
+          pendingResetConfirm = true;
+          el.btnResetAll.textContent = 'Tap again to confirm reset';
+          return;
+        }
+        const snapshot = cloneState(state);
+        state = sanitizeState({ soundEnabled: state.soundEnabled, theme: state.theme }, currentTodayKey);
+        sessionMessageBucket = null;
+        sessionMessageTemplate = null;
+        saveState(state);
+        closeSettingsModal();
+        render({ suppressCelebrate: true });
+        showToast('All data reset', snapshot);
+      });
+
+      el.toastUndo.addEventListener('click', () => {
+        if (!undoSnapshot) return;
+        state = undoSnapshot;
+        undoSnapshot = null;
+        sessionMessageBucket = null;
+        sessionMessageTemplate = null;
+        saveState(state);
+        el.toast.classList.remove('is-open');
+        render({ suppressCelebrate: true });
+        playFlameChime();
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            const wasSoundEnabled = state.soundEnabled;
+            state = sanitizeState(JSON.parse(e.newValue), currentTodayKey);
+            state.soundEnabled = wasSoundEnabled;
+            render({ suppressCelebrate: true, fromStorage: true });
+          } catch (err) {
+            // Ignore malformed external writes
+          }
+        }
+      });
+
+      function checkDayRollover() {
+        const freshToday = getTodayKey();
+        if (freshToday !== currentTodayKey) {
+          const oldParts = parseDateKey(currentTodayKey);
+          const wasViewingCurrentMonth = viewYear === oldParts.year && viewMonth0 === oldParts.month - 1;
+          currentTodayKey = freshToday;
+          if (wasViewingCurrentMonth) {
+            const newParts = parseDateKey(freshToday);
+            viewYear = newParts.year;
+            viewMonth0 = newParts.month - 1;
+          }
+          render();
+        }
+      }
+
+      setInterval(updateTimerDisplay, 1000);
+      setInterval(checkDayRollover, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          checkDayRollover();
+          updateTimerDisplay();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
